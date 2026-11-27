@@ -74,7 +74,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent),
                                           ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
-    _baseWindowTitle = windowTitle();
 
     initVersion();
     initActions();
@@ -93,12 +92,22 @@ void MainWindow::initVersion()
 {
     QCoreApplication::setApplicationVersion(VERSION_STRING);
 
+    const QString version = QCoreApplication::applicationVersion();
+    setWindowTitle(baseWindowTitle());
+
     auto *versionLabel = new QLabel(this);
-    versionLabel->setText(QString("v%1").arg(QCoreApplication::applicationVersion()));
+    versionLabel->setObjectName(QStringLiteral("versionLabel"));
+    versionLabel->setText(QStringLiteral("v%1").arg(version));
+    versionLabel->setToolTip(QStringLiteral("CANgaroo v%1").arg(version));
     versionLabel->setStyleSheet("padding-right: 15px; font-weight: bold; font-size: 12px;");
     statusBar()->addPermanentWidget(versionLabel);
 
     setWindowIcon(QIcon(":/assets/cangaroo.png"));
+}
+
+QString MainWindow::baseWindowTitle() const
+{
+    return tr("CANgaroo") + QStringLiteral(" v%1").arg(QCoreApplication::applicationVersion());
 }
 
 void MainWindow::initActions()
@@ -1004,7 +1013,7 @@ bool MainWindow::saveWorkspaceToFile(const QString &filename)
 {
     QDomDocument doc;
     QDomElement root = doc.createElement("cangaroo-workspace");
-    root.setAttribute("cangaroo-version", VERSION_STRING);
+    root.setAttribute("cangaroo-version", QCoreApplication::applicationVersion());
     root.setAttribute("workspace-version", WORKSPACE_VERSION);
     doc.appendChild(root);
 
@@ -1139,7 +1148,7 @@ void MainWindow::setWorkspaceModified(bool modified)
 {
     _workspaceModified = modified;
 
-    QString title = _baseWindowTitle;
+    QString title = baseWindowTitle();
     if (!_workspaceFileName.isEmpty())
         title += " - " + QFileInfo(_workspaceFileName).fileName();
     if (_workspaceModified)
@@ -1473,7 +1482,7 @@ void MainWindow::showAboutDialog()
            "\n"
            "CANgaroo is free software licensed\n"
            "under the GPL v2 license.")
-            .arg(QStringLiteral(VERSION_STRING));
+            .arg(QCoreApplication::applicationVersion());
     QMessageBox::about(this, tr("About CANgaroo"), aboutText);
 }
 
@@ -1513,7 +1522,7 @@ void MainWindow::checkForUpdates()
     _updateProgressDlg = progress;
     progress->show();
 
-    _updateChecker->checkForUpdates(QStringLiteral(VERSION_STRING));
+    _updateChecker->checkForUpdates(QCoreApplication::applicationVersion());
 }
 
 void MainWindow::closeUpdateProgressDialog()
@@ -1805,7 +1814,6 @@ void MainWindow::changeEvent(QEvent *event)
         retranslateTabAndDockTitles();
         updateRecordingStatus();
         updateTriggerStatus();
-        _baseWindowTitle = tr("CANgaroo");
         setWorkspaceModified(_workspaceModified);
     }
 
