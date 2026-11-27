@@ -123,11 +123,15 @@ private:
 
     bool _workspaceModified = false;
     QString _workspaceFileName;
-    QString _baseWindowTitle;
     bool _hasConfirmedSetup = false;
     bool _setupFromWorkspace = false; // setup was read from a workspace file, keep it as stored
 
     Backend &backend();
+
+    // Title shown by the main window: application name plus the version from
+    // QCoreApplication::applicationVersion(), so every title update (workspace
+    // file name, modified marker, language switch) keeps the version in sync.
+    [[nodiscard]] QString baseWindowTitle() const;
 
     QMainWindow *createTab(const QString &title, const char *titleSource = nullptr);
     QMainWindow *currentTab();

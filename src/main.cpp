@@ -42,6 +42,8 @@ int main(int argc, char *argv[])
     QCoreApplication::setApplicationName("CANgaroo");
 
     QCoreApplication::setApplicationVersion(QStringLiteral(VERSION_STRING));
+    log_info(QStringLiteral("CANgaroo v%1 starting")
+                 .arg(QCoreApplication::applicationVersion()));
 
     AppFonts::install();
 
