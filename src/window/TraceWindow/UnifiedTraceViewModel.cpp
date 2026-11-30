@@ -15,7 +15,10 @@ UnifiedTraceViewModel::UnifiedTraceViewModel(Backend &backend)
     m_previousRowTimestamp = 0;
     m_globalIndexCounter = 1;
 
-    m_processTimer.setInterval(150);
+    // Coalesce bursts of afterAppend() within one event-loop turn, but do not
+    // add a fixed delay: the trace flushes every 50 ms, so a longer timer made
+    // the rolling log update only a few times per second on a busy bus.
+    m_processTimer.setInterval(1);
     m_processTimer.setSingleShot(true);
     connect(&m_processTimer, &QTimer::timeout, this, &UnifiedTraceViewModel::processNewMessages);
 
