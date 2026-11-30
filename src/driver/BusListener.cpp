@@ -68,7 +68,10 @@ void BusListener::run()
 
     _openComplete = true;
     while (_shouldBeRunning) {
-        if (_intf.readMessage(rxMessages, 100)) {
+        const bool hasMessages = _intf.readMessage(rxMessages, 100);
+        const bool gotFrames = !rxMessages.isEmpty();
+
+        if (hasMessages) {
             for(const BusMessage &msg: std::as_const(rxMessages))
             {
                 // Bit accounting for the bus-load display happens here: drivers
@@ -97,7 +100,14 @@ void BusListener::run()
             rxMessages.clear();
         }
 
-        QThread::msleep(1);
+        // A driver that blocks in readMessage() already paces this loop. Sleeping
+        // here as well would cap reception to roughly one frame per timer tick:
+        // at 1 kHz the bus then outruns the listener and the trace falls behind.
+        // Only yield when the read returned nothing, so a non-blocking driver
+        // cannot busy-spin.
+        if (!gotFrames) {
+            QThread::msleep(1);
+        }
     }
     _intf.close();
     _thread->quit();
