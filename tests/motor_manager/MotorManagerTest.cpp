@@ -209,7 +209,7 @@ void MotorManagerTest::invertFlipsAngleSpeedAndCurrent()
     manager.enqueue(makeFrame(0x201, 0x10, 0x00, 0x0B, 0xB8, 0x03, 0xE8, 0x23, 0x00));
     QTest::qWait(80);
 
-    const MotorState &state = manager.states().at(0);
+    const MotorState state = manager.states().at(0);
     QVERIFY(qAbs(state.angleDeg - 180.0) < 1e-9);
     QCOMPARE(state.speedRpm, -3000.0);
     QVERIFY(qAbs(state.currentA - (-1.220703125)) < 1e-9);

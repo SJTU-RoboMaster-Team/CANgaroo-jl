@@ -21,19 +21,18 @@
 */
 
 #include "BaseTraceViewModel.h"
-#include "qtooltip.h"
 
 #include <QDateTime>
 #include <QLocale>
 #include <QColor>
 #include <QSettings>
+#include <QTimeZone>
 
 #include "core/Backend.h"
 #include "core/BusTrace.h"
 #include "core/BusMessage.h"
 #include "db/model/CanDbMessage.h"
 #include "core/ThemeManager.h"
-#include <iostream>
 
 BaseTraceViewModel::BaseTraceViewModel(Backend &backend)
 {
@@ -210,7 +209,7 @@ QVariant BaseTraceViewModel::formatTimestamp(timestamp_mode_t mode, const BusMes
 
     } else if (mode==timestamp_mode_absolute_utc) {
 
-        return QLocale::c().toString(QDateTime::fromMSecsSinceEpoch(currentMsg.getTimestamp_ms(), Qt::UTC), "hh:mm:ss.zzz");
+        return QLocale::c().toString(QDateTime::fromMSecsSinceEpoch(currentMsg.getTimestamp_ms(), QTimeZone::utc()), "hh:mm:ss.zzz");
 
     } else if (mode==timestamp_mode_relative) {
 

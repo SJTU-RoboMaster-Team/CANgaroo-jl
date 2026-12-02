@@ -4,14 +4,14 @@
 on:
   workflow_dispatch:  # enables manual trigger
   push:
-    # main/master for integration; feat/** so a feature branch gets CI before a
+    # main for integration; feat/** so a feature branch gets CI before a
     # pull request is opened (the fork works on long living feature branches).
-    branches: [ "main", "master", "feat/**" ]
+    branches: [ "main", "feat/**" ]
     # A version tag (V0.7.2, as the existing tags, or v0.7.2) also publishes a
     # draft release with the Windows zip, see "release" below.
     tags: [ "V*", "v*" ]
   pull_request:
-    branches: [ "main", "master" ]
+    branches: [ "main" ]
 
 jobs:
   build-windows:

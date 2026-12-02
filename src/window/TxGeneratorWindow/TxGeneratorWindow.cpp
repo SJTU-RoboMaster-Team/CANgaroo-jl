@@ -45,7 +45,6 @@
 #include "driver/BusInterface.h"
 #include "driver/CanDriver.h"
 #include "window/RawTxWindow/RawTxWindow.h"
-#include <chrono>
 
 namespace
 {

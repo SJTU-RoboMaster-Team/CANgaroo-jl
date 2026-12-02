@@ -5,6 +5,7 @@
 #include <QColor>
 #include <QDateTime>
 #include <QLocale>
+#include <QTimeZone>
 #include "core/ThemeManager.h"
 
 UnifiedTraceViewModel::UnifiedTraceViewModel(Backend &backend)
@@ -338,11 +339,11 @@ QString UnifiedTraceViewModel::formatUnifiedTimestamp(uint64_t ts, uint64_t prev
     switch (timestampMode()) {
         case timestamp_mode_absolute:
             return QLocale::c().toString(
-                QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(ts / 1000), Qt::LocalTime),
+                QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(ts / 1000)),
                 "hh:mm:ss.zzz");
         case timestamp_mode_absolute_utc:
             return QLocale::c().toString(
-                QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(ts / 1000), Qt::UTC),
+                QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(ts / 1000), QTimeZone::utc()),
                 "hh:mm:ss.zzz");
         case timestamp_mode_relative:
         {

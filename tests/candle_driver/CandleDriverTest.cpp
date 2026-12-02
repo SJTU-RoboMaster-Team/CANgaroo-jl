@@ -138,9 +138,9 @@ const QList<FrameCase> &frameCases()
 {
     static const QList<FrameCase> cases = {
         {"std data", Frame{.id = 0x123, .dlc = 3, .data = QByteArray("\x11\x22\x33", 3)}, false},
-        {"std empty", Frame{.id = 0x7FF, .dlc = 0}, false},
+        {"std empty", Frame{.id = 0x7FF, .dlc = 0, .data = {}}, false},
         {"ext data", Frame{.id = 0x1ABCDEF0, .extended = true, .dlc = 8, .data = counting(8, 0xA0)}, false},
-        {"std remote", Frame{.id = 0x456, .rtr = true, .dlc = 4}, false},
+        {"std remote", Frame{.id = 0x456, .rtr = true, .dlc = 4, .data = {}}, false},
         {"fd 12", Frame{.id = 0x321, .fd = true, .dlc = 9, .data = counting(12)}, true},
         {"fd brs 64", Frame{.id = 0x100, .fd = true, .brs = true, .dlc = 0xF, .data = counting(64)}, true},
         {"fd ext brs 64", Frame{.id = 0x1FFFFFFF, .extended = true, .fd = true, .brs = true, .dlc = 0xF,
@@ -405,7 +405,7 @@ void CandleDriverTest::closedChannelDoesNotTouchDevice()
 
     QCOMPARE(rig[0].getState(), uint32_t(BusInterface::state_stopped));
     QVERIFY(!rig[0].recoverFromBusOff());
-    rig[0].sendMessage(toMessage(Frame{.id = 0x123, .dlc = 0}));
+    rig[0].sendMessage(toMessage(Frame{.id = 0x123, .dlc = 0, .data = {}}));
     QCOMPARE(rig[0].getNumTxErrors(), 1);
 }
 
