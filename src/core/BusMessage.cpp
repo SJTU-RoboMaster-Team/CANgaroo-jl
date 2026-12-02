@@ -419,7 +419,7 @@ double BusMessage::getFloatTimestamp() const
 
 QDateTime BusMessage::getDateTime() const
 {
-    return QDateTime::fromMSecsSinceEpoch(_timestamp_us / 1000, Qt::LocalTime);
+    return QDateTime::fromMSecsSinceEpoch(_timestamp_us / 1000);
 }
 
 void BusMessage::setTimestamp_us(int64_t us)

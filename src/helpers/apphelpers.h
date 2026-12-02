@@ -1,13 +1,9 @@
 #pragma once
-#include <QTreeWidgetItem>
 #include <QColor>
 #include <QIcon>
 #include <QString>
 namespace AppHelpers
 {
-    void setRowColor(QTreeWidgetItem *item, bool enabled);
-    QColor toPastel(const QColor &c);
-
     // Renders a bundled SVG and recolors it to `color` through an alpha mask,
     // so the icon stays readable in both light and dark themes regardless of
     // the SVG's own fill/stroke. Needed because QSvgRenderer does not resolve

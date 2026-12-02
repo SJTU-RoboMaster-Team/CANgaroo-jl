@@ -25,7 +25,6 @@
 #include "window/SetupDialog/SetupDialog.h"
 #include <QList>
 #include <QEvent>
-#include <QtAlgorithms>
 #include <algorithm>
 
 GenericCanSetupPage::GenericCanSetupPage(QWidget *parent) :
@@ -45,14 +44,14 @@ GenericCanSetupPage::GenericCanSetupPage(QWidget *parent) :
     connect(ui->cbBitrateFD, &QComboBox::currentIndexChanged, this, [this]() { updateUI(); });
     connect(ui->cbSamplePointFD, &QComboBox::currentIndexChanged, this, [this]() { updateUI(); });
 
-    connect(ui->cbConfigOS, &QCheckBox::stateChanged, this, [this]() { updateUI(); });
-    connect(ui->cbListenOnly, &QCheckBox::stateChanged, this, [this]() { updateUI(); });
-    connect(ui->cbOneShot, &QCheckBox::stateChanged, this, [this]() { updateUI(); });
-    connect(ui->cbTripleSampling, &QCheckBox::stateChanged, this, [this]() { updateUI(); });
-    connect(ui->cbAutoRestart, &QCheckBox::stateChanged, this, [this]() { updateUI(); });
+    connect(ui->cbConfigOS, &QCheckBox::toggled, this, [this]() { updateUI(); });
+    connect(ui->cbListenOnly, &QCheckBox::toggled, this, [this]() { updateUI(); });
+    connect(ui->cbOneShot, &QCheckBox::toggled, this, [this]() { updateUI(); });
+    connect(ui->cbTripleSampling, &QCheckBox::toggled, this, [this]() { updateUI(); });
+    connect(ui->cbAutoRestart, &QCheckBox::toggled, this, [this]() { updateUI(); });
 
-    connect(ui->cbCustomBitrate, &QCheckBox::stateChanged, this, [this]() { updateUI(); });
-    connect(ui->cbCustomFdBitrate, &QCheckBox::stateChanged, this, [this]() { updateUI(); });
+    connect(ui->cbCustomBitrate, &QCheckBox::toggled, this, [this]() { updateUI(); });
+    connect(ui->cbCustomFdBitrate, &QCheckBox::toggled, this, [this]() { updateUI(); });
 
     connect(ui->CustomBitrateSet, &QLineEdit::textChanged, this, [this]() { updateUI(); });
     connect(ui->CustomFdBitrateSet, &QLineEdit::textChanged, this, [this]() { updateUI(); });

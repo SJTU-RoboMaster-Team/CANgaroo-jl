@@ -59,7 +59,6 @@ protected:
     void retranslateUi() override;
 
 signals:
-    void loopbackFrame(const BusMessage &msg);
     void interfaceChanged(BusInterfaceId interfaceId);
     void messageSelected(const BusMessage &msg, const QString &name, BusInterfaceId interfaceId, CanDbMessage *dbMsg);
 

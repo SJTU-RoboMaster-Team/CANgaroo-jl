@@ -53,8 +53,6 @@
 #include "TextVisualization.h"
 #include "GaugeVisualization.h"
 
-#include "SignalSelectorDialog.h"
-
 SignalDecoderWorker::SignalDecoderWorker(Backend& backend, QObject* parent)
     : QObject(parent), _backend(backend), _lastProcessedIdx(0), _globalStartTime(-1.0)
 {

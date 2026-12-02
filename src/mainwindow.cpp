@@ -974,8 +974,6 @@ void MainWindow::loadWorkspaceFromFile(const QString &filename)
         return;
     }
 
-    int workspaceVersion = root.attribute("workspace-version", QString::number(WORKSPACE_VERSION)).toInt();
-
     QDomElement tabsRoot = root.firstChildElement("tabs");
     QDomNodeList tabs = tabsRoot.elementsByTagName("tab");
     for (int i = 0; i < tabs.length(); i++)
@@ -1210,10 +1208,6 @@ QMainWindow *MainWindow::createTraceWindow(const QString &title)
     QDockWidget *dockReplayWidget   = addReplayWidget(mm);
     QDockWidget *dockMotorWidget    = addMotorWidget(mm);
     QDockWidget *dockRawTxWidget    = addRawTxWidget(mm);
-
-    auto *gen = qobject_cast<TxGeneratorWindow *>(dockGeneratorWidget->widget());
-    if (gen)
-        connect(gen, &TxGeneratorWindow::loopbackFrame, trace, &TraceWindow::addMessage);
 
     // splitDockWidget must come before tabifyDockWidget: tabify only works on docks
     // that are already placed in the same area of the same QMainWindow.
