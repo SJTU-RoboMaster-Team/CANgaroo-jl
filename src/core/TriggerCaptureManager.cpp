@@ -56,6 +56,25 @@ void TriggerCaptureManager::setConfig(const TriggerCaptureConfig &config)
     if (_config.holdoffMs < 0) _config.holdoffMs = 0;
     _watchdogLastSeenUs.clear();
     _watchdogFired.clear();
+
+    _compiledExpressions.clear();
+    _compiledExpressions.resize(_config.rules.size());
+    for (int i = 0; i < _config.rules.size(); ++i)
+    {
+        const TriggerRule &r = _config.rules[i];
+        if (r.kind != TriggerRule::Kind::ExpressionThreshold)
+            continue;
+        const auto compiled = CanExpression::compile(r.exprSource);
+        if (compiled.ok())
+        {
+            _compiledExpressions[i] = compiled.expr;
+        }
+        else if (r.enabled)
+        {
+            log_error(tr("Trigger rule '%1' has invalid expression '%2': %3")
+                          .arg(r.name, r.exprSource, compiled.error));
+        }
+    }
 }
 
 void TriggerCaptureManager::setArmed(bool armed)
@@ -319,8 +338,9 @@ bool TriggerCaptureManager::matchesCompare(double lhs, TriggerRule::CompareOp op
 
 QString TriggerCaptureManager::evaluateFrameRules(const BusMessage &msg)
 {
-    for (const TriggerRule &r : std::as_const(_config.rules))
+    for (int i = 0; i < _config.rules.size(); ++i)
     {
+        const TriggerRule &r = _config.rules[i];
         if (!r.enabled) continue;
         if (r.interfaceId != InvalidBusInterfaceId && r.interfaceId != msg.getInterfaceId()) continue;
 
@@ -365,6 +385,27 @@ QString TriggerCaptureManager::evaluateFrameRules(const BusMessage &msg)
                 return r.name.isEmpty()
                     ? tr("Signal %1.%2 = %3").arg(r.signalMessageName, r.signalName).arg(phys, 0, 'f', 3)
                     : r.name;
+            }
+        }
+
+        if (r.kind == TriggerRule::Kind::ExpressionThreshold)
+        {
+            if (msg.isErrorFrame() || msg.isRTR()) continue;
+            if (r.direction == TriggerRule::Direction::RxOnly && !msg.isRX()) continue;
+            if (r.direction == TriggerRule::Direction::TxOnly && msg.isRX()) continue;
+            if (msg.getRawId() != r.exprCanId || msg.isExtended() != r.exprIsExtended) continue;
+            if (i >= _compiledExpressions.size() || !_compiledExpressions[i]) continue;
+
+            if (const auto val = _compiledExpressions[i]->evaluate(msg))
+            {
+                if (matchesCompare(*val, r.exprOp, r.exprThreshold))
+                {
+                    const int hexWidth = r.exprIsExtended ? 8 : 3;
+                    const QString idHex = QString::number(r.exprCanId, 16).toUpper().rightJustified(hexWidth, QLatin1Char('0'));
+                    return r.name.isEmpty()
+                        ? tr("0x%1: %2 = %3").arg(idHex, r.exprSource).arg(*val, 0, 'g', 6)
+                        : r.name;
+                }
             }
         }
     }

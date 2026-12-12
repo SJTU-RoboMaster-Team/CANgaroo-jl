@@ -3934,12 +3934,17 @@ Reason: %2</source>
         <translation>增量</translation>
     </message>
     <message>
-        <location filename="../window/TraceWindow/TraceWindow.cpp" line="191"/>
-        <source>Create Trigger Rule for ID 0x%1...</source>
-        <translation>为 ID 0x%1 创建触发规则...</translation>
+        <location filename="../window/TraceWindow/TraceWindow.cpp" line="194"/>
+        <source>Create Expression Trigger for ID 0x%1...</source>
+        <translation>为 ID 0x%1 创建表达式触发规则...</translation>
     </message>
     <message>
-        <location filename="../window/TraceWindow/TraceWindow.cpp" line="192"/>
+        <location filename="../window/TraceWindow/TraceWindow.cpp" line="195"/>
+        <source>Create Frame Match Trigger for ID 0x%1...</source>
+        <translation>为 ID 0x%1 创建帧匹配触发规则...</translation>
+    </message>
+    <message>
+        <location filename="../window/TraceWindow/TraceWindow.cpp" line="196"/>
         <source>Create Watchdog Trigger (200 ms) for ID 0x%1...</source>
         <translation>为 ID 0x%1 创建看门狗触发（200 ms）...</translation>
     </message>
@@ -3947,325 +3952,404 @@ Reason: %2</source>
 <context>
     <name>TriggerCaptureDialog</name>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="63"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="67"/>
         <source>Trigger Capture (Blackbox)</source>
         <translation>触发捕获（黑匣子）</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="68"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="72"/>
         <source>Output &amp; Capture Window</source>
         <translation>输出与捕获窗口</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="76"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="80"/>
         <source>Browse...</source>
         <translation>浏览...</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="80"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="84"/>
         <source>Output Folder:</source>
         <translation>输出文件夹：</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="85"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="89"/>
         <source>CAN/FD Raw CSV (*.csv)</source>
         <translation>CAN/FD 原始帧 CSV (*.csv)</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="86"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="90"/>
         <source>Vector ASC (*.asc)</source>
         <translation>Vector ASC 文件 (*.asc)</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="87"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="91"/>
         <source>Linux candump (*.candump)</source>
         <translation>Linux candump 文件 (*.candump)</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="94"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="98"/>
         <source>Prefix / Format:</source>
         <translation>前缀 / 格式：</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="114"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="118"/>
         <source>Pre:</source>
         <translation>触发前：</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="116"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="120"/>
         <source>Post:</source>
         <translation>触发后：</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="118"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="122"/>
         <source>Max Pre-Frames:</source>
         <translation>最大预缓冲帧数：</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="120"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="124"/>
         <source>Ring Buffer:</source>
         <translation>环形缓冲：</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="129"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="133"/>
         <source>One-shot (disarm after first capture)</source>
-        <translation>单次（首次捕获后自动撤防）</translation>
+        <translation>单次触发（首次捕获后自动停止）</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="132"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="136"/>
         <source>Arm trigger capture on OK</source>
         <translation>点击确定后启用触发捕获</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="135"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="139"/>
         <source>Holdoff:</source>
         <translation>保持时间：</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="140"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="144"/>
         <source>Behavior:</source>
         <translation>行为：</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="144"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="148"/>
         <source>Trigger Rules (double-click a rule to edit)</source>
         <translation>触发规则（双击规则进行编辑）</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="148"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="152"/>
         <source>On</source>
         <translation>启用</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="148"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="152"/>
         <source>Name</source>
         <translation>名称</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="148"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="152"/>
         <source>Type</source>
         <translation>类型</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="148"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="152"/>
         <source>Condition</source>
         <translation>条件</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="166"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="170"/>
         <source>Add Rule...</source>
         <translation>添加规则...</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="167"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="171"/>
         <source>Remove Rule</source>
         <translation>删除规则</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="180"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="184"/>
         <source>Trigger Capture</source>
         <translation>触发捕获</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="180"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="184"/>
         <source>Please select an output folder.</source>
         <translation>请选择输出文件夹。</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="242"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="228"/>
+        <source>Expr 0x%1</source>
+        <translation>表达式 0x%1</translation>
+    </message>
+    <message>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="261"/>
         <source>Select Trigger Output Folder</source>
         <translation>选择触发输出文件夹</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="251"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="270"/>
         <source>Rule %1</source>
         <translation>规则 %1</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="304"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="323"/>
         <source>HW Bus Error</source>
         <translation>硬件总线错误</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="305"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="324"/>
         <source>Frame Match</source>
         <translation>帧匹配</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="306"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="325"/>
         <source>Watchdog Timeout</source>
         <translation>看门狗超时</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="307"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="326"/>
         <source>DBC Signal</source>
         <translation>DBC 信号</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="309"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="327"/>
+        <source>Expression</source>
+        <translation>表达式</translation>
+    </message>
+    <message>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="329"/>
         <source>Unknown</source>
         <translation>未知</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="316"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="336"/>
         <source>Any CAN/FD error frame</source>
         <translation>任意 CAN/FD 错误帧</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="316"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="336"/>
         <source>Error mask 0x%1</source>
         <translation>错误掩码 0x%1</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="329"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="349"/>
         <source>ID 0x%1..0x%2 silent &gt; %3 ms</source>
         <translation>ID 0x%1..0x%2 静默超过 %3 ms</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="346"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="373"/>
         <source>Edit Trigger Rule</source>
         <translation>编辑触发规则</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="351"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="379"/>
+        <source>Expression Threshold</source>
+        <translation>表达式阈值</translation>
+    </message>
+    <message>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="380"/>
+        <source>Frame / Byte Mask Match</source>
+        <translation>帧 / 字节掩码匹配</translation>
+    </message>
+    <message>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="382"/>
         <source>HW Bus Error Frame</source>
         <translation>硬件总线错误帧</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="352"/>
-        <source>Software Frame / Mask Match</source>
-        <translation>软件帧 / 掩码匹配</translation>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="480"/>
+        <source>Invalid hex CAN ID (e.g. 0x201)</source>
+        <translation>无效的十六进制 CAN ID（例如 0x201）</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="353"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="485"/>
+        <source>Extended CAN ID must be &lt;= 0x1FFFFFFF</source>
+        <translation>扩展帧 CAN ID 不能超过 0x1FFFFFFF</translation>
+    </message>
+    <message>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="486"/>
+        <source>Standard CAN ID must be &lt;= 0x7FF (enable EFF for 29-bit)</source>
+        <translation>标准帧 CAN ID 不能超过 0x7FF（29 位 ID 请勾选扩展帧）</translation>
+    </message>
+    <message>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="524"/>
+        <source>DBC signal name is required</source>
+        <translation>请输入 DBC 信号名</translation>
+    </message>
+    <message>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="381"/>
         <source>Watchdog Frame-Loss Timeout</source>
         <translation>看门狗丢帧超时</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="354"/>
-        <source>DBC Signal Threshold</source>
-        <translation>DBC 信号阈值</translation>
-    </message>
-    <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="361"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="414"/>
         <source>Disabled</source>
         <translation>已禁用</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="382"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="438"/>
         <source>Optional DBC message name</source>
         <translation>可选的 DBC 报文名称</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="384"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="440"/>
         <source>DBC signal name (required)</source>
         <translation>DBC 信号名称（必填）</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="390"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="452"/>
         <source>Rule Name:</source>
         <translation>规则名称：</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="391"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="453"/>
         <source>Trigger Kind:</source>
         <translation>触发类型：</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="392"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="454"/>
+        <source>CAN ID (hex):</source>
+        <translation>CAN ID（十六进制）：</translation>
+    </message>
+    <message>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="455"/>
+        <source>Expression:</source>
+        <translation>表达式：</translation>
+    </message>
+    <message>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="456"/>
         <source>ID Min (hex):</source>
         <translation>最小 ID (Hex):</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="393"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="457"/>
         <source>ID Max (hex):</source>
         <translation>最大 ID (Hex):</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="394"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="458"/>
         <source>Byte Index (-1 off):</source>
         <translation>字节索引（-1 为关闭）：</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="395"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="459"/>
         <source>Byte Mask (hex):</source>
         <translation>字节掩码 (Hex):</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="396"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="460"/>
         <source>Byte Value (hex):</source>
         <translation>字节值 (Hex):</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="397"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="463"/>
         <source>Compare Op:</source>
         <translation>比较运算：</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="398"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="464"/>
+        <source>Threshold:</source>
+        <translation>阈值：</translation>
+    </message>
+    <message>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="465"/>
         <source>Watchdog Timeout:</source>
         <translation>看门狗超时：</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="399"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="461"/>
         <source>DBC Message:</source>
         <translation>DBC 报文：</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="400"/>
-        <source>DBC Signal:</source>
-        <translation>DBC 信号：</translation>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="383"/>
+        <source>DBC Signal Threshold (optional)</source>
+        <translation>DBC 信号阈值（可选）</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="401"/>
-        <source>Signal Threshold:</source>
-        <translation>信号阈值：</translation>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="396"/>
+        <source>EFF</source>
+        <translation>扩展帧</translation>
+    </message>
+    <message>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="397"/>
+        <source>Extended 29-bit CAN ID</source>
+        <translation>29 位扩展 CAN ID</translation>
+    </message>
+    <message>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="404"/>
+        <source>e.g. f32(0) or i16be(2) * 0.1</source>
+        <translation>例如 f32(0) 或 i16be(2) * 0.1</translation>
+    </message>
+    <message>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="405"/>
+        <source>Supported: u8/i8/u16/i16/u32/i32/f32/f64 (le/be, bare defaults to le),
+b[i], bit(byte,bit), bits(start,len), sbits(start,len), dlc,
++ - * / % &amp; | ^ &lt;&lt; &gt;&gt;, abs/min/max/clamp/rad2deg/deg2rad</source>
+        <translation>支持：u8/i8/u16/i16/u32/i32/f32/f64（le 小端 / be 大端，省略默认小端），
+b[i]、bit(字节,位)、bits(起始位,长度)、sbits(起始位,长度)、dlc，
++ - * / % &amp; | ^ &lt;&lt; &gt;&gt;，abs/min/max/clamp/rad2deg/deg2rad</translation>
+    </message>
+    <message>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="462"/>
+        <source>DBC Signal:</source>
+        <translation>DBC 信号：</translation>
     </message>
 </context>
 <context>
     <name>TriggerCaptureManager</name>
     <message>
-        <location filename="../core/TriggerCaptureManager.cpp" line="255"/>
+        <location filename="../core/TriggerCaptureManager.cpp" line="74"/>
+        <source>Trigger rule &apos;%1&apos; has invalid expression &apos;%2&apos;: %3</source>
+        <translation>触发规则“%1”的表达式“%2”无效：%3</translation>
+    </message>
+    <message>
+        <location filename="../core/TriggerCaptureManager.cpp" line="274"/>
         <source>Watchdog timeout on 0x%1 (&gt; %2 ms)</source>
         <translation>0x%1 看门狗超时（&gt; %2 ms）</translation>
     </message>
     <message>
-        <location filename="../core/TriggerCaptureManager.cpp" line="332"/>
+        <location filename="../core/TriggerCaptureManager.cpp" line="352"/>
         <source>Bus error frame triggered</source>
         <translation>总线错误帧触发</translation>
     </message>
     <message>
-        <location filename="../core/TriggerCaptureManager.cpp" line="354"/>
+        <location filename="../core/TriggerCaptureManager.cpp" line="374"/>
         <source>Frame match on 0x%1</source>
         <translation>帧匹配：0x%1</translation>
     </message>
     <message>
-        <location filename="../core/TriggerCaptureManager.cpp" line="366"/>
+        <location filename="../core/TriggerCaptureManager.cpp" line="386"/>
         <source>Signal %1.%2 = %3</source>
         <translation>信号 %1.%2 = %3</translation>
     </message>
     <message>
-        <location filename="../core/TriggerCaptureManager.cpp" line="389"/>
+        <location filename="../core/TriggerCaptureManager.cpp" line="406"/>
+        <source>0x%1: %2 = %3</source>
+        <translation>0x%1: %2 = %3</translation>
+    </message>
+    <message>
+        <location filename="../core/TriggerCaptureManager.cpp" line="430"/>
         <source>Trigger Capture fired: %1 (pre-buffer: %2 frames)</source>
         <translation>触发捕获已触发：%1（预缓冲：%2 帧）</translation>
     </message>
     <message>
-        <location filename="../core/TriggerCaptureManager.cpp" line="419"/>
+        <location filename="../core/TriggerCaptureManager.cpp" line="460"/>
         <source>Trigger capture failed: cannot create output folder &apos;%1&apos;.</source>
         <translation>触发捕获失败：无法创建输出文件夹 &apos;%1&apos;。</translation>
     </message>
     <message>
-        <location filename="../core/TriggerCaptureManager.cpp" line="430"/>
+        <location filename="../core/TriggerCaptureManager.cpp" line="471"/>
         <source>Trigger capture failed: cannot open &apos;%1&apos;: %2</source>
         <translation>触发捕获失败：无法打开 &apos;%1&apos;：%2</translation>
     </message>
     <message>
-        <location filename="../core/TriggerCaptureManager.cpp" line="444"/>
+        <location filename="../core/TriggerCaptureManager.cpp" line="485"/>
         <source>Trigger capture write error on &apos;%1&apos;: %2</source>
         <translation>触发捕获写入 &apos;%1&apos; 时出错：%2</translation>
     </message>
     <message>
-        <location filename="../core/TriggerCaptureManager.cpp" line="456"/>
+        <location filename="../core/TriggerCaptureManager.cpp" line="497"/>
         <source>Trigger capture saved %1 frames to %2 (%3)</source>
         <translation>触发捕获已将 %1 帧保存到 %2（%3）</translation>
     </message>

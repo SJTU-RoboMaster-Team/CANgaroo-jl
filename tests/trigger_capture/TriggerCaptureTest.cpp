@@ -60,6 +60,7 @@ private slots:
     void softwareFrameMaskTriggersAndSavesCsv();
     void watchdogTimeoutTriggersOnSilentId();
     void signalThresholdTriggersViaEvaluator();
+    void expressionThresholdTriggersWithoutDbc();
 };
 
 void TriggerCaptureTest::busErrorFrameTriggersPreAndPostSlice()
@@ -236,6 +237,53 @@ void TriggerCaptureTest::signalThresholdTriggersViaEvaluator()
     mgr.processNow();
 
     QCOMPARE(savedSpy.count(), 1);
+}
+
+void TriggerCaptureTest::expressionThresholdTriggersWithoutDbc()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+
+    // No DBC evaluator passed at all!
+    TriggerCaptureManager mgr(ifaceName);
+    TriggerCaptureConfig cfg;
+    cfg.outputFolder = dir.path();
+    cfg.format = TraceFileFormat::Csv;
+    cfg.preTriggerSeconds = 1.0;
+    cfg.postTriggerSeconds = 0.0;
+    cfg.oneShot = true;
+
+    TriggerRule rule;
+    rule.name = QStringLiteral("HighSpeed");
+    rule.kind = TriggerRule::Kind::ExpressionThreshold;
+    rule.exprCanId = 0x201;
+    rule.exprIsExtended = false;
+    rule.exprSource = QStringLiteral("i16be(0)");
+    rule.exprOp = TriggerRule::CompareOp::Greater;
+    rule.exprThreshold = 3000.0;
+    cfg.rules.append(rule);
+
+    mgr.setConfig(cfg);
+    QSignalSpy savedSpy(&mgr, &TriggerCaptureManager::captureSaved);
+    mgr.setArmed(true);
+
+    // Wrong ID with high value -> should not trigger
+    mgr.enqueue(dataFrame(100, 0x202, 0x10, 0x00)); // 4096
+    // Matching ID but below threshold (0x03E8 = 1000) -> should not trigger
+    mgr.enqueue(dataFrame(200, 0x201, 0x03, 0xE8));
+    // Matching ID but extended frame -> should not trigger
+    BusMessage extMsg = dataFrame(250, 0x201, 0x10, 0x00);
+    extMsg.setExtended(true);
+    mgr.enqueue(extMsg);
+    mgr.processNow();
+    QCOMPARE(savedSpy.count(), 0);
+
+    // Matching standard ID with 0x0F00 = 3840 > 3000 -> must trigger
+    mgr.enqueue(dataFrame(300, 0x201, 0x0F, 0x00));
+    mgr.processNow();
+
+    QCOMPARE(savedSpy.count(), 1);
+    QVERIFY(!mgr.isArmed());
 }
 
 QTEST_MAIN(TriggerCaptureTest)
