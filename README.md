@@ -2,6 +2,8 @@
 
 **SJTU RoboMaster 交龙战队（SJTU-RoboMaster-Team）基于 [`Schildkroet/CANgaroo`](https://github.com/Schildkroet/CANgaroo) 二次定制与维护的 CAN / CAN-FD 总线分析上位机，只面向 Windows + candleLight（`gs_usb`）固件开发。**
 
+> 📘 **上手指南**：完整功能操作说明请见 [**《CANgaroo-jl 使用指南》**](docs/user_guide.md)（软件内也可随时按 `F1` 或点击 **帮助 → 使用指南...** 查看）。
+
 ## 🔩 支持的接口与硬件
 
 | 接口 | Windows | 说明 |
@@ -13,7 +15,7 @@
 ## ⚙️ 主要功能
 
 * **实时 CAN / CAN-FD 解析与 DBC 支持**：标准帧与高速 CAN-FD 帧（最高 64 字节载荷）；可加载多份 `.dbc` 做实时信号解析与工程量换算。
-* **多视图信号可视化（Graph View）与免 DBC 表达式解析**：时序波形、散点图、文本监测与仪表盘视图，支持缩放、悬浮数值提示与独立弹窗；右侧新增 **Expressions** 面板，无需 `.dbc` 即可直接按 CAN ID 输入单帧表达式（如 `f32(0)`、`i16be(2) * 0.1`、`u16be(0) * 360.0 / 8192.0`、`bit(byte, bit)`、`bits/sbits` 与常用数学/位运算）实时查看数值并绘制曲线，随 `.cangaroo` 工作区持久化保存。
+* **多视图信号可视化（Graph 视图）**：时序波形、散点图、文本监测与仪表盘视图，支持缩放、悬浮数值提示与独立弹窗；右侧 **表达式（Expressions）** 面板支持按 CAN ID 输入单帧公式（如 `f32(0)`、`i16be(2) * 0.1`、`u16be(0) * 360.0 / 8192.0`、`bit(byte, bit)`、`bits/sbits` 及常用数学/位运算）查看实时数值与曲线，并随 `.cangaroo` 工作空间保存；**信号（Signals）** 面板汇总总线负载、电机视图内置信号与已加载的 `.dbc` 信号。
 * **Trace 视图**：单一报文列表，可在「聚合」与「滚动日志」之间切换；支持绝对 / UTC / 相对 / 增量时间戳、按 ID/名称/正则过滤、方向与接口过滤，右键可直接按所选 CAN ID 创建触发规则。
 * **多标签工作区**：**Window → New → Trace View**（`Ctrl+Shift+T`）等命令会新建独立页签，每个页签拥有自己的 Trace 与 Dock 布局；页签上的 ✕ 或 **Ctrl+W** 可关闭当前页签（只剩一个页签时自动隐藏关闭按钮，避免出现空工作区）。关闭页签会视为工作区修改。
 * **总线状态与硬件诊断**：内置 CAN 总线状态监控；**Measurement > Hardware...** 显示所有已识别设备、总线状态、固件版本、能力掩码与可用波特率，可一键复制纯文本诊断报告。
@@ -21,7 +23,7 @@
 * **日志回放**：导入 Vector ASC、Linux `candump`、CAN/FD 原始帧 `.csv` 三种文本格式，统一由纯 QtCore 的 `TraceFileReader` 解析；回放窗口提供 Play / Pause / Resume / Stop / 单步 / 进度条定位，保留原始帧间隔 `Δt`，支持倍速、RX/TX 方向过滤与通道映射，并可 **Load to Trace** 直接载入 Trace/Graph 做离线分析。
 * **大日志分段处理**：**Trace > Import full trace** 或回放载入超过 `trace/maxSize` 上限的日志时，弹窗提供「分段保存 / 在回放窗口中打开 / 仅加载前 N 帧」三种处理方式；回放窗口的 **Split Save...** 可按帧数拆分。
 * **轨迹导出与连续录制**：三种格式 —— Vector ASC、Linux `candump`、CAN/FD 原始帧 CSV（`Timestamp_s, Epoch_us, Channel, Direction, BusType, ID_Hex, Extended, FD, BRS, ESI, RTR, ErrorFlags, DLC, Data_Hex`）；录制支持按大小分卷，可选择是否在离线回放期间同时录制。
-* **触发捕获（黑匣子）**：**Measurement > Trigger Capture...** 支持**免 DBC 单帧表达式阈值**（与 Graph 的 Expressions 面板共用同一套语法）、帧 ID/字节掩码匹配、看门狗丢帧超时、总线错误帧四类常用触发规则（并保留可选的 DBC 信号阈值）；规则编辑弹窗按所选类型动态展示字段；触发时导出「触发前 N 秒 + 触发后 M 秒」的切片文件，并在 Graph 时间轴上标注触发线。Trace 列表右键可直接按所选 CAN ID 创建表达式/帧匹配/看门狗触发规则。
+* **触发捕获（黑匣子）**：**测量 → 触发捕获（黑匣子）...** 支持按单帧表达式阈值（与 Graph 表达式语法一致）、帧 ID/字节掩码匹配、看门狗丢帧超时、硬件总线错误帧以及可选 DBC 信号阈值触发；触发时导出「触发前 N 秒 + 触发后 M 秒」的切片文件，并在 Graph 时间轴上标注触发线。Trace 列表右键可直接按所选 CAN ID 创建表达式、帧匹配或看门狗触发规则。
 * **Graph 双游标测量**：**Cursors (Δt/Δy)** 开关，左键放置游标 A，右键或 Shift+左键放置游标 B，显示 `Δt`、`1/|Δt|` 与首个信号的 `Δy`。
 * **USB 掉线提示与手动重新绑定**：测量中接口异常断开时，主窗口顶部显示提示条并弹出非阻塞提示，不会静默自动重连；重新插好设备后点击 **Rebind & Resume**（顶部提示条或 **Measurement > Hardware...**），按 `Hardware Key`（Candle 设备为去掉接口后缀的 USB 设备路径 + 通道号；旧工作空间无该字段时按驱动 + 唯一接口名匹配，缺失或歧义会明确报错）重新绑定并继续测量，已有 Trace 与 Graph 曲线保留。
 * **电机协议解码（Motor View）**：**Window → New → Motor View**（`Ctrl+Shift+M`）内置解码 DJI M3508 / M2006 / GM6020 与达妙 DM（MIT 模式）的反馈帧，一屏显示角度、转速、电流/转矩、温度与在线状态；Pmax/Vmax/Tmax 等按型号可配。配置会自动生成一份内置 DBC，Trace 显示信号子行、Graph 的 **Motor (built-in)** 树可直接画曲线，也可用 **Export DBC...** 导出 `.dbc`。详见 [docs/motor_protocols.md](docs/motor_protocols.md)。

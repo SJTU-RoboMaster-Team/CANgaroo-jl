@@ -192,6 +192,8 @@
     <property name="title">
      <string>&amp;Help</string>
     </property>
+    <addaction name="actionUser_Guide"/>
+    <addaction name="separator"/>
     <addaction name="actionCheck_for_Updates"/>
     <addaction name="separator"/>
     <addaction name="actionAbout"/>
@@ -269,6 +271,14 @@
    </property>
    <property name="toolTip">
     <string>Show all available devices with status, version and capabilities</string>
+   </property>
+  </action>
+  <action name="actionUser_Guide">
+   <property name="text">
+    <string>&amp;User Guide...</string>
+   </property>
+   <property name="shortcut">
+    <string>F1</string>
    </property>
   </action>
   <action name="actionCheck_for_Updates">
