@@ -1522,6 +1522,7 @@ void GraphWindow::setupExpressionsTab()
     rootLayout->addLayout(btnRow);
 
     ui->tabWidget->addTab(_exprTab, tr("Expressions"));
+    ui->tabWidget->setCurrentWidget(_exprTab);
 
     connect(_exprIdEdit, &QLineEdit::textChanged, this, &GraphWindow::onExprInputChanged);
     connect(_exprExtCheck, &QCheckBox::toggled, this, &GraphWindow::onExprInputChanged);

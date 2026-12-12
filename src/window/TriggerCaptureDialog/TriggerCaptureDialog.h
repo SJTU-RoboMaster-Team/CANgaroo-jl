@@ -42,6 +42,7 @@ public:
     [[nodiscard]] TriggerCaptureConfig config() const;
     [[nodiscard]] bool shouldArm() const;
 
+    static TriggerRule makeQuickExpressionRule(uint32_t canId, bool isExtended = false);
     static TriggerRule makeQuickFrameRule(uint32_t canId);
     static TriggerRule makeQuickWatchdogRule(uint32_t canId, int timeoutMs = 200);
 

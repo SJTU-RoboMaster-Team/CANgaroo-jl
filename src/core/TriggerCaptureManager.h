@@ -22,6 +22,7 @@
 #include <atomic>
 #include <cstdint>
 #include <functional>
+#include <memory>
 
 #include <QDateTime>
 #include <QHash>
@@ -32,6 +33,7 @@
 #include <QVector>
 
 #include "core/BusMessage.h"
+#include "core/CanExpression.h"
 #include "core/TraceFileFormat.h"
 
 struct TriggerRule
@@ -41,7 +43,8 @@ struct TriggerRule
         BusErrorEvent = 0, // Hardware/controller error frame (BusOff, Overrun, Ack, etc.)
         FrameMatch    = 1, // Software frame ID range + optional payload byte mask comparison
         Watchdog      = 2, // Frame loss timeout: target ID silent for > watchdogTimeoutMs
-        SignalThreshold = 3 // DBC physical signal threshold via injected evaluator
+        SignalThreshold = 3, // Optional DBC physical signal threshold via injected evaluator
+        ExpressionThreshold = 4 // DBC-free single-frame CanExpression threshold
     };
 
     enum class Direction
@@ -88,6 +91,13 @@ struct TriggerRule
     QString signalName;
     CompareOp signalOp = CompareOp::Greater;
     double signalThreshold = 0.0;
+
+    // ExpressionThreshold (for Kind::ExpressionThreshold)
+    uint32_t exprCanId = 0;
+    bool exprIsExtended = false;
+    QString exprSource;
+    CompareOp exprOp = CompareOp::Greater;
+    double exprThreshold = 0.0;
 };
 
 struct TriggerCaptureConfig
@@ -169,6 +179,9 @@ private:
     QString _captureReason;
     double _triggerTimestampSec = 0.0;
     int64_t _lastTriggerTimeUs = 0;
+
+    // Pre-compiled CanExpression per rule index (nullptr for non-expression or invalid rules)
+    QVector<std::shared_ptr<const CanExpression>> _compiledExpressions;
 
     // Watchdog tracking: rule index -> last seen timestamp_us (0 = not yet seen)
     QHash<int, int64_t> _watchdogLastSeenUs;

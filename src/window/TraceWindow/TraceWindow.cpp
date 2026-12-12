@@ -187,9 +187,13 @@ void TraceWindow::onTreeContextMenu(const QPoint &pos)
     const uint32_t canId = idText.toUInt(&ok, 16);
     if (!ok) return;
 
+    const bool isExtended = canId > 0x7FFu || idText.size() > 3;
+    const QString idHex = QString::number(canId, 16).toUpper();
+
     QMenu menu(this);
-    QAction *actFrame = menu.addAction(tr("Create Trigger Rule for ID 0x%1...").arg(canId, 0, 16).toUpper());
-    QAction *actWatchdog = menu.addAction(tr("Create Watchdog Trigger (200 ms) for ID 0x%1...").arg(canId, 0, 16).toUpper());
+    QAction *actExpr = menu.addAction(tr("Create Expression Trigger for ID 0x%1...").arg(idHex));
+    QAction *actFrame = menu.addAction(tr("Create Frame Match Trigger for ID 0x%1...").arg(idHex));
+    QAction *actWatchdog = menu.addAction(tr("Create Watchdog Trigger (200 ms) for ID 0x%1...").arg(idHex));
     QAction *chosen = menu.exec(tree->viewport()->mapToGlobal(pos));
     if (!chosen) return;
 
@@ -197,7 +201,9 @@ void TraceWindow::onTreeContextMenu(const QPoint &pos)
     if (!mgr) return;
 
     TriggerCaptureConfig cfg = mgr->config();
-    if (chosen == actFrame) {
+    if (chosen == actExpr) {
+        cfg.rules.append(TriggerCaptureDialog::makeQuickExpressionRule(canId, isExtended));
+    } else if (chosen == actFrame) {
         cfg.rules.append(TriggerCaptureDialog::makeQuickFrameRule(canId));
     } else if (chosen == actWatchdog) {
         cfg.rules.append(TriggerCaptureDialog::makeQuickWatchdogRule(canId, 200));

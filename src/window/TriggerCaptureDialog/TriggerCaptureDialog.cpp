@@ -38,6 +38,10 @@
 #include <QTableWidget>
 #include <QVBoxLayout>
 
+#include "core/CanExpression.h"
+#include "core/ThemeManager.h"
+#include "helpers/appfonts.h"
+
 namespace
 {
 QString opText(TriggerRule::CompareOp op)
@@ -216,6 +220,21 @@ bool TriggerCaptureDialog::shouldArm() const
     return _armCheck->isChecked();
 }
 
+TriggerRule TriggerCaptureDialog::makeQuickExpressionRule(uint32_t canId, bool isExtended)
+{
+    TriggerRule r;
+    const int hexWidth = isExtended ? 8 : 3;
+    const QString idHex = QString::number(canId, 16).toUpper().rightJustified(hexWidth, QLatin1Char('0'));
+    r.name = tr("Expr 0x%1").arg(idHex);
+    r.kind = TriggerRule::Kind::ExpressionThreshold;
+    r.exprCanId = canId;
+    r.exprIsExtended = isExtended;
+    r.exprSource = QStringLiteral("i16(0)");
+    r.exprOp = TriggerRule::CompareOp::Greater;
+    r.exprThreshold = 0.0;
+    return r;
+}
+
 TriggerRule TriggerCaptureDialog::makeQuickFrameRule(uint32_t canId)
 {
     TriggerRule r;
@@ -249,7 +268,7 @@ void TriggerCaptureDialog::addRule()
 {
     TriggerRule r;
     r.name = tr("Rule %1").arg(_rules.size() + 1);
-    r.kind = TriggerRule::Kind::FrameMatch;
+    r.kind = TriggerRule::Kind::ExpressionThreshold;
     if (editRuleDialog(r)) {
         _rules.append(r);
         appendRuleRow(r);
@@ -301,10 +320,11 @@ void TriggerCaptureDialog::updateRuleSummaryRow(int row)
 QString TriggerCaptureDialog::ruleKindLabel(TriggerRule::Kind kind) const
 {
     switch (kind) {
-    case TriggerRule::Kind::BusErrorEvent:   return tr("HW Bus Error");
-    case TriggerRule::Kind::FrameMatch:      return tr("Frame Match");
-    case TriggerRule::Kind::Watchdog:        return tr("Watchdog Timeout");
-    case TriggerRule::Kind::SignalThreshold: return tr("DBC Signal");
+    case TriggerRule::Kind::BusErrorEvent:       return tr("HW Bus Error");
+    case TriggerRule::Kind::FrameMatch:          return tr("Frame Match");
+    case TriggerRule::Kind::Watchdog:            return tr("Watchdog Timeout");
+    case TriggerRule::Kind::SignalThreshold:     return tr("DBC Signal");
+    case TriggerRule::Kind::ExpressionThreshold: return tr("Expression");
     }
     return tr("Unknown");
 }
@@ -336,6 +356,13 @@ QString TriggerCaptureDialog::ruleDetailSummary(const TriggerRule &r) const
                  r.signalName,
                  opText(r.signalOp))
             .arg(r.signalThreshold);
+    case TriggerRule::Kind::ExpressionThreshold: {
+        const int hexWidth = r.exprIsExtended ? 8 : 3;
+        const QString idHex = QString::number(r.exprCanId, 16).toUpper().rightJustified(hexWidth, QLatin1Char('0'));
+        return QStringLiteral("0x%1: %2 %3 %4")
+            .arg(idHex, r.exprSource, opText(r.exprOp))
+            .arg(r.exprThreshold, 0, 'g', 6);
+    }
     }
     return {};
 }
@@ -344,16 +371,42 @@ bool TriggerCaptureDialog::editRuleDialog(TriggerRule &rule)
 {
     QDialog dlg(this);
     dlg.setWindowTitle(tr("Edit Trigger Rule"));
+    dlg.setMinimumWidth(420);
     auto *form = new QFormLayout(&dlg);
 
     auto *nameEdit = new QLineEdit(rule.name, &dlg);
     auto *kindCombo = new QComboBox(&dlg);
-    kindCombo->addItem(tr("HW Bus Error Frame"), static_cast<int>(TriggerRule::Kind::BusErrorEvent));
-    kindCombo->addItem(tr("Software Frame / Mask Match"), static_cast<int>(TriggerRule::Kind::FrameMatch));
+    kindCombo->addItem(tr("Expression Threshold"), static_cast<int>(TriggerRule::Kind::ExpressionThreshold));
+    kindCombo->addItem(tr("Frame / Byte Mask Match"), static_cast<int>(TriggerRule::Kind::FrameMatch));
     kindCombo->addItem(tr("Watchdog Frame-Loss Timeout"), static_cast<int>(TriggerRule::Kind::Watchdog));
-    kindCombo->addItem(tr("DBC Signal Threshold"), static_cast<int>(TriggerRule::Kind::SignalThreshold));
+    kindCombo->addItem(tr("HW Bus Error Frame"), static_cast<int>(TriggerRule::Kind::BusErrorEvent));
+    kindCombo->addItem(tr("DBC Signal Threshold (optional)"), static_cast<int>(TriggerRule::Kind::SignalThreshold));
     kindCombo->setCurrentIndex(kindCombo->findData(static_cast<int>(rule.kind)));
 
+    // ExpressionThreshold widgets
+    auto *exprIdRow = new QWidget(&dlg);
+    auto *exprIdLayout = new QHBoxLayout(exprIdRow);
+    exprIdLayout->setContentsMargins(0, 0, 0, 0);
+    auto *exprIdEdit = new QLineEdit(
+        rule.exprCanId == 0 && rule.exprSource.isEmpty()
+            ? QStringLiteral("0x201")
+            : QStringLiteral("0x%1").arg(rule.exprCanId, rule.exprIsExtended ? 8 : 3, 16, QLatin1Char('0')).toUpper().replace(QStringLiteral("0X"), QStringLiteral("0x")),
+        exprIdRow);
+    exprIdEdit->setFont(AppFonts::monoFont(9));
+    auto *exprExtCheck = new QCheckBox(tr("EFF"), exprIdRow);
+    exprExtCheck->setToolTip(tr("Extended 29-bit CAN ID"));
+    exprExtCheck->setChecked(rule.exprIsExtended);
+    exprIdLayout->addWidget(exprIdEdit, 1);
+    exprIdLayout->addWidget(exprExtCheck);
+
+    auto *exprEdit = new QLineEdit(rule.exprSource, &dlg);
+    exprEdit->setFont(AppFonts::monoFont(9));
+    exprEdit->setPlaceholderText(tr("e.g. f32(0) or i16be(2) * 0.1"));
+    exprEdit->setToolTip(tr("Supported: u8/i8/u16/i16/u32/i32/f32/f64 (le/be, bare defaults to le),\n"
+                            "b[i], bit(byte,bit), bits(start,len), sbits(start,len), dlc,\n"
+                            "+ - * / % & | ^ << >>, abs/min/max/clamp/rad2deg/deg2rad"));
+
+    // FrameMatch & Watchdog widgets
     auto *idMinEdit = new QLineEdit(QString::number(rule.idMin, 16).toUpper(), &dlg);
     auto *idMaxEdit = new QLineEdit(QString::number(rule.idMax, 16).toUpper(), &dlg);
     auto *byteIdxSpin = new QSpinBox(&dlg);
@@ -370,40 +423,119 @@ bool TriggerCaptureDialog::editRuleDialog(TriggerRule &rule)
     opCombo->addItem(QStringLiteral("<"), static_cast<int>(TriggerRule::CompareOp::Less));
     opCombo->addItem(QStringLiteral(">="), static_cast<int>(TriggerRule::CompareOp::GreaterEqual));
     opCombo->addItem(QStringLiteral("<="), static_cast<int>(TriggerRule::CompareOp::LessEqual));
-    opCombo->setCurrentIndex(opCombo->findData(static_cast<int>(
-        rule.kind == TriggerRule::Kind::SignalThreshold ? rule.signalOp : rule.byteOp)));
+    const TriggerRule::CompareOp initialOp =
+        (rule.kind == TriggerRule::Kind::ExpressionThreshold) ? rule.exprOp
+        : (rule.kind == TriggerRule::Kind::SignalThreshold ? rule.signalOp : rule.byteOp);
+    opCombo->setCurrentIndex(opCombo->findData(static_cast<int>(initialOp)));
 
     auto *watchdogSpin = new QSpinBox(&dlg);
     watchdogSpin->setRange(10, 60000);
     watchdogSpin->setSuffix(QStringLiteral(" ms"));
     watchdogSpin->setValue(rule.watchdogTimeoutMs);
 
+    // Optional DBC Signal widgets (hidden unless SignalThreshold is chosen)
     auto *sigMsgEdit = new QLineEdit(rule.signalMessageName, &dlg);
     sigMsgEdit->setPlaceholderText(tr("Optional DBC message name"));
     auto *sigNameEdit = new QLineEdit(rule.signalName, &dlg);
     sigNameEdit->setPlaceholderText(tr("DBC signal name (required)"));
-    auto *sigThreshSpin = new QDoubleSpinBox(&dlg);
-    sigThreshSpin->setRange(-1e9, 1e9);
-    sigThreshSpin->setDecimals(4);
-    sigThreshSpin->setValue(rule.signalThreshold);
+
+    auto *threshSpin = new QDoubleSpinBox(&dlg);
+    threshSpin->setRange(-1e9, 1e9);
+    threshSpin->setDecimals(4);
+    threshSpin->setValue(rule.kind == TriggerRule::Kind::SignalThreshold ? rule.signalThreshold : rule.exprThreshold);
+
+    auto *errLabel = new QLabel(&dlg);
+    errLabel->setWordWrap(true);
+    errLabel->setStyleSheet(QStringLiteral("color: %1;").arg(ThemeManager::instance().colors().statusError.name()));
+    errLabel->setVisible(false);
 
     form->addRow(tr("Rule Name:"), nameEdit);
     form->addRow(tr("Trigger Kind:"), kindCombo);
+    form->addRow(tr("CAN ID (hex):"), exprIdRow);
+    form->addRow(tr("Expression:"), exprEdit);
     form->addRow(tr("ID Min (hex):"), idMinEdit);
     form->addRow(tr("ID Max (hex):"), idMaxEdit);
     form->addRow(tr("Byte Index (-1 off):"), byteIdxSpin);
     form->addRow(tr("Byte Mask (hex):"), byteMaskEdit);
     form->addRow(tr("Byte Value (hex):"), byteValEdit);
-    form->addRow(tr("Compare Op:"), opCombo);
-    form->addRow(tr("Watchdog Timeout:"), watchdogSpin);
     form->addRow(tr("DBC Message:"), sigMsgEdit);
     form->addRow(tr("DBC Signal:"), sigNameEdit);
-    form->addRow(tr("Signal Threshold:"), sigThreshSpin);
+    form->addRow(tr("Compare Op:"), opCombo);
+    form->addRow(tr("Threshold:"), threshSpin);
+    form->addRow(tr("Watchdog Timeout:"), watchdogSpin);
+    form->addRow(QString(), errLabel);
 
     auto *btns = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+    QPushButton *okBtn = btns->button(QDialogButtonBox::Ok);
     connect(btns, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
     connect(btns, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
     form->addRow(btns);
+
+    auto parseExprId = [&](uint32_t &outId, QString &err) -> bool {
+        QString s = exprIdEdit->text().trimmed();
+        if (s.startsWith(QLatin1String("0x"), Qt::CaseInsensitive)) s = s.mid(2);
+        bool ok = false;
+        const uint32_t id = s.toUInt(&ok, 16);
+        if (!ok || s.isEmpty()) {
+            err = tr("Invalid hex CAN ID (e.g. 0x201)");
+            return false;
+        }
+        const bool ext = exprExtCheck->isChecked();
+        if (id > (ext ? 0x1FFFFFFFu : 0x7FFu)) {
+            err = ext ? tr("Extended CAN ID must be <= 0x1FFFFFFF")
+                      : tr("Standard CAN ID must be <= 0x7FF (enable EFF for 29-bit)");
+            return false;
+        }
+        outId = id;
+        return true;
+    };
+
+    auto refreshForm = [&]() {
+        const auto kind = static_cast<TriggerRule::Kind>(kindCombo->currentData().toInt());
+        const bool isExpr = (kind == TriggerRule::Kind::ExpressionThreshold);
+        const bool isFrame = (kind == TriggerRule::Kind::FrameMatch);
+        const bool isWd = (kind == TriggerRule::Kind::Watchdog);
+        const bool isDbc = (kind == TriggerRule::Kind::SignalThreshold);
+        const bool byteActive = isFrame && (byteIdxSpin->value() >= 0);
+
+        form->setRowVisible(exprIdRow, isExpr);
+        form->setRowVisible(exprEdit, isExpr);
+        form->setRowVisible(idMinEdit, isFrame || isWd);
+        form->setRowVisible(idMaxEdit, isFrame || isWd);
+        form->setRowVisible(byteIdxSpin, isFrame);
+        form->setRowVisible(byteMaskEdit, byteActive);
+        form->setRowVisible(byteValEdit, byteActive);
+        form->setRowVisible(sigMsgEdit, isDbc);
+        form->setRowVisible(sigNameEdit, isDbc);
+        form->setRowVisible(opCombo, isExpr || isDbc || byteActive);
+        form->setRowVisible(threshSpin, isExpr || isDbc);
+        form->setRowVisible(watchdogSpin, isWd);
+
+        QString err;
+        if (isExpr) {
+            uint32_t tmpId = 0;
+            if (!parseExprId(tmpId, err)) {
+                // err set
+            } else {
+                const auto compiled = CanExpression::compile(exprEdit->text());
+                if (!compiled.ok()) err = compiled.error;
+            }
+        } else if (isDbc && sigNameEdit->text().trimmed().isEmpty()) {
+            err = tr("DBC signal name is required");
+        }
+        errLabel->setText(err);
+        errLabel->setVisible(!err.isEmpty());
+        if (okBtn) okBtn->setEnabled(err.isEmpty());
+        dlg.adjustSize();
+    };
+
+    connect(kindCombo, &QComboBox::currentIndexChanged, &dlg, refreshForm);
+    connect(byteIdxSpin, &QSpinBox::valueChanged, &dlg, refreshForm);
+    connect(exprIdEdit, &QLineEdit::textChanged, &dlg, refreshForm);
+    connect(exprExtCheck, &QCheckBox::toggled, &dlg, refreshForm);
+    connect(exprEdit, &QLineEdit::textChanged, &dlg, refreshForm);
+    connect(sigNameEdit, &QLineEdit::textChanged, &dlg, refreshForm);
+    refreshForm();
 
     if (dlg.exec() != QDialog::Accepted) {
         return false;
@@ -411,6 +543,13 @@ bool TriggerCaptureDialog::editRuleDialog(TriggerRule &rule)
 
     rule.name = nameEdit->text().trimmed();
     rule.kind = static_cast<TriggerRule::Kind>(kindCombo->currentData().toInt());
+
+    uint32_t exprId = 0;
+    QString dummyErr;
+    if (parseExprId(exprId, dummyErr)) rule.exprCanId = exprId;
+    rule.exprIsExtended = exprExtCheck->isChecked();
+    rule.exprSource = exprEdit->text().trimmed();
+
     bool ok1 = false, ok2 = false;
     uint32_t idMin = idMinEdit->text().trimmed().toUInt(&ok1, 16);
     uint32_t idMax = idMaxEdit->text().trimmed().toUInt(&ok2, 16);
@@ -428,9 +567,13 @@ bool TriggerCaptureDialog::editRuleDialog(TriggerRule &rule)
     const auto op = static_cast<TriggerRule::CompareOp>(opCombo->currentData().toInt());
     rule.byteOp = op;
     rule.signalOp = op;
+    rule.exprOp = op;
     rule.watchdogTimeoutMs = watchdogSpin->value();
     rule.signalMessageName = sigMsgEdit->text().trimmed();
     rule.signalName = sigNameEdit->text().trimmed();
-    rule.signalThreshold = sigThreshSpin->value();
+    if (rule.kind == TriggerRule::Kind::ExpressionThreshold)
+        rule.exprThreshold = threshSpin->value();
+    else
+        rule.signalThreshold = threshSpin->value();
     return true;
 }
