@@ -21,18 +21,24 @@
 
 #pragma once
 
+#include <memory>
+#include <optional>
 #include <variant>
 #include <QString>
 #include "core/BusMessage.h"
+#include "core/CanExpression.h"
 
 class CanDbSignal;
 
-// Unified signal reference for graphing — wraps a CAN signal or a virtual bus-load signal.
+// Unified signal reference for graphing — wraps a CAN DBC signal, a virtual
+// bus-load signal, or a user-defined single-frame CAN expression.
 class GraphSignal
 {
 public:
     explicit GraphSignal(CanDbSignal *signal);
     GraphSignal(uint16_t interfaceId, unsigned bitrate, const QString &label);
+    GraphSignal(uint32_t canId, bool isExtended, const QString &label,
+                const QString &unit, std::shared_ptr<const CanExpression> expr);
 
     QString name() const;
     QString unit() const;
@@ -41,17 +47,32 @@ public:
     QString parentName() const;
     QString comment() const;
     bool isBusLoad() const noexcept;
+    bool isExpression() const noexcept;
 
     uint16_t busLoadInterfaceId() const noexcept;
     unsigned busLoadBitrate() const noexcept;
 
+    uint32_t expressionCanId() const noexcept;
+    bool expressionIsExtended() const noexcept;
+    QString expressionSource() const;
+    std::shared_ptr<const CanExpression> expression() const;
+
     bool isPresentInMessage(const BusMessage &msg) const;
     double extractPhysicalFromMessage(const BusMessage &msg) const;
+    std::optional<double> tryExtractPhysicalFromMessage(const BusMessage &msg) const;
 
     CanDbSignal *asCanSignal() const noexcept;
 
 private:
     struct CanData     { CanDbSignal *signal; };
     struct BusLoadData { uint16_t interfaceId; unsigned bitrate; QString label; };
-    std::variant<CanData, BusLoadData> _data;
+    struct ExprData
+    {
+        uint32_t canId = 0;
+        bool isExtended = false;
+        QString label;
+        QString unit;
+        std::shared_ptr<const CanExpression> expr;
+    };
+    std::variant<CanData, BusLoadData, ExprData> _data;
 };
