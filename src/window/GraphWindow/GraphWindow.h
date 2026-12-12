@@ -31,8 +31,13 @@
 #include "GraphSignal.h"
 #include "VisualizationWidget.h"
 
+class QCheckBox;
 class QComboBox;
 class QLabel;
+class QLineEdit;
+class QPushButton;
+class QTreeWidget;
+class QTreeWidgetItem;
 
 namespace Ui {
 class GraphWindow;
@@ -128,6 +133,14 @@ private slots:
     void onSignalItemChanged(class QTreeWidgetItem *item, int column);
     void onAddGraphClicked();
 
+    void onExprInputChanged();
+    void onAddOrUpdateExpression();
+    void onCancelEditExpression();
+    void onEditSelectedExpression();
+    void onRemoveSelectedExpression();
+    void onExpressionItemChanged(QTreeWidgetItem *item, int column);
+    void onExpressionItemDoubleClicked(QTreeWidgetItem *item, int column);
+
     void onResumeMeasurement();
     void onPauseMeasurement();
     void onCursorsToggled(bool enabled);
@@ -154,8 +167,34 @@ private:
     bool _measurementActive = true;
 
     QList<GraphSignal*> _ownedSignals;
+    QList<GraphSignal*> _expressionSignals;
+
+    // Expressions / Watch tab widgets (built in setupExpressionsTab)
+    QWidget *_exprTab = nullptr;
+    QLabel *_exprIdLabel = nullptr;
+    QLineEdit *_exprIdEdit = nullptr;
+    QCheckBox *_exprExtCheck = nullptr;
+    QLabel *_exprUnitLabel = nullptr;
+    QLineEdit *_exprUnitEdit = nullptr;
+    QLabel *_exprFormulaLabel = nullptr;
+    QLineEdit *_exprFormulaEdit = nullptr;
+    QLabel *_exprNameLabel = nullptr;
+    QLineEdit *_exprNameEdit = nullptr;
+    QPushButton *_exprAddBtn = nullptr;
+    QPushButton *_exprCancelBtn = nullptr;
+    QLabel *_exprErrorLabel = nullptr;
+    QTreeWidget *_exprTree = nullptr;
+    QPushButton *_exprEditBtn = nullptr;
+    QPushButton *_exprRemoveBtn = nullptr;
+    GraphSignal *_editingExprSignal = nullptr;
 
     void setupVisualizations();
+    void setupExpressionsTab();
+    void rebuildActiveSignals(bool rewindWindow);
+    void updateExpressionLiveValues(const QMap<GraphSignal*, DecodedSignalData> &newPoints);
+    void refreshExpressionIcons();
+    void addExpressionRow(GraphSignal *sig, bool checked, const QColor &explicitColor, int channelIdx);
+    void updateExpressionErrorTheme();
     void updateVisualizationActivation();
     void clearGraphData();
     void resetGraphView();

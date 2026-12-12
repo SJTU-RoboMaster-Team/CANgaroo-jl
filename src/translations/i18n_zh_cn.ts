@@ -555,6 +555,8 @@
     </message>
     <message>
         <location filename="../window/GraphWindow/GraphWindow.ui" line="172"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="492"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1509"/>
         <source>Name</source>
         <translation>名称</translation>
     </message>
@@ -579,78 +581,197 @@
         <translation>添加到 Graph</translation>
     </message>
     <message>
-        <location filename="../window/GraphWindow/GraphWindow.cpp" line="377"/>
-        <location filename="../window/GraphWindow/GraphWindow.cpp" line="437"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="387"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="449"/>
         <source>Columns:</source>
         <translation>列数：</translation>
     </message>
     <message>
-        <location filename="../window/GraphWindow/GraphWindow.cpp" line="440"/>
-        <location filename="../window/GraphWindow/GraphWindow.cpp" line="469"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="452"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="504"/>
         <source>Graph (Time-series)</source>
         <translation>图表（时间序列）</translation>
     </message>
     <message>
-        <location filename="../window/GraphWindow/GraphWindow.cpp" line="441"/>
-        <location filename="../window/GraphWindow/GraphWindow.cpp" line="469"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="453"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="504"/>
         <source>Scatter Chart</source>
         <translation>散点图</translation>
     </message>
     <message>
-        <location filename="../window/GraphWindow/GraphWindow.cpp" line="442"/>
-        <location filename="../window/GraphWindow/GraphWindow.cpp" line="469"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="454"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="504"/>
         <source>Text</source>
         <translation>文本</translation>
     </message>
     <message>
-        <location filename="../window/GraphWindow/GraphWindow.cpp" line="443"/>
-        <location filename="../window/GraphWindow/GraphWindow.cpp" line="469"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="455"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="504"/>
         <source>Gauge</source>
         <translation>仪表盘</translation>
     </message>
     <message>
-        <location filename="../window/GraphWindow/GraphWindow.cpp" line="457"/>
-        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1016"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="469"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1139"/>
         <source>MSG</source>
         <translation>报文</translation>
     </message>
     <message>
-        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1050"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="475"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1524"/>
+        <source>Expressions</source>
+        <translation>表达式</translation>
+    </message>
+    <message>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="476"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1447"/>
+        <source>CAN ID:</source>
+        <translation>CAN ID：</translation>
+    </message>
+    <message>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="477"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1453"/>
+        <source>EFF</source>
+        <translation>扩展帧</translation>
+    </message>
+    <message>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="478"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1454"/>
+        <source>Extended 29-bit CAN ID</source>
+        <translation>29 位扩展 CAN ID</translation>
+    </message>
+    <message>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="479"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1456"/>
+        <source>Unit:</source>
+        <translation>单位：</translation>
+    </message>
+    <message>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="480"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1458"/>
+        <source>rpm / deg</source>
+        <translation>rpm / deg</translation>
+    </message>
+    <message>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="481"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1471"/>
+        <source>Expr:</source>
+        <translation>表达式：</translation>
+    </message>
+    <message>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="482"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1474"/>
+        <source>e.g. f32(0) or i16be(2) * 0.1</source>
+        <translation>例如 f32(0) 或 i16be(2) * 0.1</translation>
+    </message>
+    <message>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="483"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1475"/>
+        <source>Supported: u8/i8/u16/i16/u32/i32/f32/f64 (le/be, bare defaults to le),
+b[i], bit(byte,bit), bits(start,len), sbits(start,len), dlc,
++ - * / % &amp; | ^ &lt;&lt; &gt;&gt;, abs/min/max/clamp/rad2deg/deg2rad</source>
+        <translation>支持：u8/i8/u16/i16/u32/i32/f32/f64（le 小端 / be 大端，省略默认小端），
+b[i]、bit(字节,位)、bits(起始位,长度)、sbits(起始位,长度)、dlc，
++ - * / % &amp; | ^ &lt;&lt; &gt;&gt;，abs/min/max/clamp/rad2deg/deg2rad</translation>
+    </message>
+    <message>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="486"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1481"/>
+        <source>Name:</source>
+        <translation>名称：</translation>
+    </message>
+    <message>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="487"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1483"/>
+        <source>Optional display name</source>
+        <translation>可选显示名称</translation>
+    </message>
+    <message>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="488"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1756"/>
+        <source>Update</source>
+        <translation>更新</translation>
+    </message>
+    <message>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="488"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1484"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1725"/>
+        <source>Add</source>
+        <translation>添加</translation>
+    </message>
+    <message>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="489"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1485"/>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="490"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1517"/>
+        <source>Edit</source>
+        <translation>编辑</translation>
+    </message>
+    <message>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="491"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1518"/>
+        <source>Remove</source>
+        <translation>移除</translation>
+    </message>
+    <message>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="492"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1509"/>
+        <source>CAN ID</source>
+        <translation>CAN ID</translation>
+    </message>
+    <message>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="492"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1509"/>
+        <source>Expression</source>
+        <translation>表达式</translation>
+    </message>
+    <message>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="492"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1509"/>
+        <source>Value</source>
+        <translation>实时值</translation>
+    </message>
+    <message>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1173"/>
         <source>CAN — %1</source>
         <translation>CAN — %1</translation>
     </message>
     <message>
-        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1093"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1216"/>
         <source>Motor (built-in)</source>
         <translation>电机（内置）</translation>
     </message>
     <message>
-        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1032"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1155"/>
         <source>Unsigned</source>
         <translation>无符号</translation>
     </message>
     <message>
-        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1032"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1155"/>
         <source>Signed</source>
         <translation>有符号</translation>
     </message>
     <message>
-        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1065"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1188"/>
         <source>Bus Load — %1</source>
         <translation>总线负载 — %1</translation>
     </message>
     <message>
-        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1072"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1195"/>
         <source>Virtual</source>
         <translation>虚拟</translation>
     </message>
     <message>
-        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1078"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1201"/>
         <source>0..100 %</source>
         <translation>0..100 %</translation>
     </message>
     <message>
-        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1079"/>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1202"/>
         <source>1 s rolling window</source>
         <translation>1 秒滚动窗口</translation>
     </message>
@@ -2227,6 +2348,26 @@ Latest version in %2: %3</source>
         <location filename="../window/CanStatusWindow/CanStatusWindow.cpp" line="56"/>
         <source>Bits</source>
         <translation>位数</translation>
+    </message>
+    <message>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1411"/>
+        <source>CAN ID is required (hex, e.g. 0x201)</source>
+        <translation>请输入 CAN ID（十六进制，例如 0x201）</translation>
+    </message>
+    <message>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1420"/>
+        <source>Invalid hex CAN ID &apos;%1&apos;</source>
+        <translation>无效的十六进制 CAN ID“%1”</translation>
+    </message>
+    <message>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1426"/>
+        <source>Extended CAN ID must be &lt;= 0x1FFFFFFF</source>
+        <translation>扩展帧 CAN ID 不能超过 0x1FFFFFFF</translation>
+    </message>
+    <message>
+        <location filename="../window/GraphWindow/GraphWindow.cpp" line="1427"/>
+        <source>Standard CAN ID must be &lt;= 0x7FF (enable EFF for 29-bit)</source>
+        <translation>标准帧 CAN ID 不能超过 0x7FF（29 位 ID 请勾选扩展帧）</translation>
     </message>
 </context>
 <context>

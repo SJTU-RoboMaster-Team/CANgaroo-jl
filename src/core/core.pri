@@ -18,7 +18,8 @@ SOURCES += \
     $$PWD/TriggerCaptureManager.cpp \
     $$PWD/MotorManager.cpp \
     $$PWD/UpdateChecker.cpp \
-    $$PWD/HexData.cpp
+    $$PWD/HexData.cpp \
+    $$PWD/CanExpression.cpp
 
 HEADERS += \
     $$PWD/portable_endian.h \
@@ -41,4 +42,5 @@ HEADERS += \
     $$PWD/MotorManager.h \
     $$PWD/TraceFileFormat.h \
     $$PWD/UpdateChecker.h \
-    $$PWD/HexData.h
+    $$PWD/HexData.h \
+    $$PWD/CanExpression.h

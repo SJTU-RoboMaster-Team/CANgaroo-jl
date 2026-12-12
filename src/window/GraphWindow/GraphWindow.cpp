@@ -22,14 +22,21 @@
 #include "GraphWindow.h"
 #include "ui_GraphWindow.h"
 
-#include <QDomDocument>
-#include <QInputDialog>
-#include <QMessageBox>
+#include <QCheckBox>
 #include <QColorDialog>
-#include <QLabel>
 #include <QComboBox>
+#include <QDomDocument>
+#include <QGridLayout>
+#include <QHeaderView>
+#include <QInputDialog>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QShortcut>
 #include <QThread>
 #include <QTimer>
+#include <QTreeWidget>
 #include <QSettings>
 #include <QShowEvent>
 #include <QCloseEvent>
@@ -194,10 +201,11 @@ void SignalDecoderWorker::onTraceAppended()
                         if (!isOfflineMsg && !itIf->contains(msgIfId))
                             continue;
                     }
-                    double value = signal->extractPhysicalFromMessage(msg);
-                    newPoints[signal].interfaceId = msgIfId;
-                    newPoints[signal].timestamps.append(t);
-                    newPoints[signal].values.append(value);
+                    if (const auto value = signal->tryExtractPhysicalFromMessage(msg)) {
+                        newPoints[signal].interfaceId = msgIfId;
+                        newPoints[signal].timestamps.append(t);
+                        newPoints[signal].values.append(*value);
+                    }
                 }
             }
         }
@@ -327,6 +335,8 @@ GraphWindow::GraphWindow(QWidget *parent, Backend &backend) :
     connect(&ThemeManager::instance(), &ThemeManager::themeChanged, this,
             [this](ThemeManager::Theme) {
                 refreshSignalTreeIcons();
+                refreshExpressionIcons();
+                updateExpressionErrorTheme();
                 applyThemeSignalColors();
             });
 
@@ -395,6 +405,7 @@ GraphWindow::GraphWindow(QWidget *parent, Backend &backend) :
     connect(ui->signalTree, &QTreeWidget::itemChanged, this, &GraphWindow::onSignalItemChanged);
     connect(&_backend, &Backend::onSetupChanged, this, &GraphWindow::populateSignalTree);
 
+    setupExpressionsTab();
     populateSignalTree();
 
     // Initial view - call this LAST after all UI elements are initialized
@@ -408,6 +419,7 @@ GraphWindow::~GraphWindow()
         _decoderThread->wait();
     }
     qDeleteAll(_ownedSignals);
+    qDeleteAll(_expressionSignals);
     delete ui;
 }
 
@@ -455,6 +467,29 @@ void GraphWindow::retranslateUi()
     for (QTreeWidgetItemIterator it(ui->signalTree); *it; ++it) {
         if ((*it)->data(0, Qt::UserRole + 2).toBool())
             (*it)->setText(3, tr("MSG"));
+    }
+
+    if (_exprTab) {
+        const int idx = ui->tabWidget->indexOf(_exprTab);
+        if (idx >= 0)
+            ui->tabWidget->setTabText(idx, tr("Expressions"));
+        _exprIdLabel->setText(tr("CAN ID:"));
+        _exprExtCheck->setText(tr("EFF"));
+        _exprExtCheck->setToolTip(tr("Extended 29-bit CAN ID"));
+        _exprUnitLabel->setText(tr("Unit:"));
+        _exprUnitEdit->setPlaceholderText(tr("rpm / deg"));
+        _exprFormulaLabel->setText(tr("Expr:"));
+        _exprFormulaEdit->setPlaceholderText(tr("e.g. f32(0) or i16be(2) * 0.1"));
+        _exprFormulaEdit->setToolTip(tr("Supported: u8/i8/u16/i16/u32/i32/f32/f64 (le/be, bare defaults to le),\n"
+                                        "b[i], bit(byte,bit), bits(start,len), sbits(start,len), dlc,\n"
+                                        "+ - * / % & | ^ << >>, abs/min/max/clamp/rad2deg/deg2rad"));
+        _exprNameLabel->setText(tr("Name:"));
+        _exprNameEdit->setPlaceholderText(tr("Optional display name"));
+        _exprAddBtn->setText(_editingExprSignal ? tr("Update") : tr("Add"));
+        _exprCancelBtn->setText(tr("Cancel"));
+        _exprEditBtn->setText(tr("Edit"));
+        _exprRemoveBtn->setText(tr("Remove"));
+        _exprTree->setHeaderLabels({tr("Name"), tr("CAN ID"), tr("Expression"), tr("Value")});
     }
 }
 
@@ -557,7 +592,17 @@ void GraphWindow::resetGraphView()
         v->clearSignals();
     }
 
+    if (_exprTree) {
+        _exprTree->blockSignals(true);
+        for (int i = 0; i < _exprTree->topLevelItemCount(); ++i) {
+            _exprTree->topLevelItem(i)->setCheckState(0, Qt::Unchecked);
+            _exprTree->topLevelItem(i)->setText(3, QStringLiteral("—"));
+        }
+        _exprTree->blockSignals(false);
+    }
+
     if (_activeVisualization) _activeVisualization->resetZoom();
+    notifyWorkerActiveSignals();
 }
 
 void GraphWindow::onZoomInClicked()
@@ -607,6 +652,7 @@ void GraphWindow::onDecodedDataReady(const QMap<GraphSignal*, DecodedSignalData>
     for (auto v : _visualizations) {
         v->addDecodedData(newPoints);
     }
+    updateExpressionLiveValues(newPoints);
     // In offline mode (import / replay without live measurement), timers are
     // paused, so push decoded points to the active chart immediately.
     if (!_measurementActive && _activeVisualization) {
@@ -747,6 +793,7 @@ void GraphWindow::onLegendMarkerClicked()
             }
             // Keep the tree swatch in sync with an explicit colour choice, and
             // mark it so a later theme switch does not replace it.
+            bool matched = false;
             QTreeWidgetItemIterator it(ui->signalTree);
             while (*it) {
                 auto *sig = static_cast<GraphSignal*>((*it)->data(0, Qt::UserRole).value<void*>());
@@ -755,9 +802,23 @@ void GraphWindow::onLegendMarkerClicked()
                     pix.fill(color);
                     (*it)->setIcon(0, QIcon(pix));
                     (*it)->setData(0, Qt::UserRole + 4, color);
+                    matched = true;
                     break;
                 }
                 ++it;
+            }
+            if (!matched && _exprTree) {
+                for (int i = 0; i < _exprTree->topLevelItemCount(); ++i) {
+                    QTreeWidgetItem *item = _exprTree->topLevelItem(i);
+                    auto *sig = static_cast<GraphSignal*>(item->data(0, Qt::UserRole).value<void*>());
+                    if (sig == targetSignal) {
+                        QPixmap pix(12, 12);
+                        pix.fill(color);
+                        item->setIcon(0, QIcon(pix));
+                        item->setData(0, Qt::UserRole + 4, color);
+                        break;
+                    }
+                }
             }
         }
     }
@@ -794,9 +855,11 @@ bool GraphWindow::saveXML(Backend &backend, QDomDocument &xml, QDomElement &root
 
     if (!activeSignals.isEmpty()) {
         QDomElement signalsEl = xml.createElement("signals");
-        root.appendChild(signalsEl);
+        bool hasNonExpr = false;
 
         for (GraphSignal *gs : activeSignals) {
+            if (gs->isExpression()) continue;
+            hasNonExpr = true;
             QDomElement sigEl = xml.createElement("signal");
             if (gs->isBusLoad()) {
                 sigEl.setAttribute("type", "busload");
@@ -808,6 +871,29 @@ bool GraphWindow::saveXML(Backend &backend, QDomDocument &xml, QDomElement &root
             }
             sigEl.setAttribute("color", signalColors.value(gs, QColor()).name());
             signalsEl.appendChild(sigEl);
+        }
+        if (hasNonExpr)
+            root.appendChild(signalsEl);
+    }
+
+    if (_exprTree && _exprTree->topLevelItemCount() > 0) {
+        QDomElement exprsEl = xml.createElement("expressions");
+        root.appendChild(exprsEl);
+        for (int i = 0; i < _exprTree->topLevelItemCount(); ++i) {
+            QTreeWidgetItem *item = _exprTree->topLevelItem(i);
+            auto *gs = static_cast<GraphSignal*>(item->data(0, Qt::UserRole).value<void*>());
+            if (!gs || !gs->isExpression()) continue;
+            QDomElement exEl = xml.createElement("expression");
+            exEl.setAttribute("canId", QStringLiteral("0x%1").arg(gs->expressionCanId(), 0, 16));
+            exEl.setAttribute("extended", gs->expressionIsExtended() ? "1" : "0");
+            exEl.setAttribute("expr", gs->expressionSource());
+            exEl.setAttribute("name", item->data(0, Qt::UserRole + 5).toString());
+            exEl.setAttribute("unit", gs->unit());
+            exEl.setAttribute("enabled", item->checkState(0) == Qt::Checked ? "1" : "0");
+            const QVariant explicitColor = item->data(0, Qt::UserRole + 4);
+            if (explicitColor.isValid())
+                exEl.setAttribute("color", explicitColor.value<QColor>().name());
+            exprsEl.appendChild(exEl);
         }
     }
 
@@ -842,6 +928,42 @@ bool GraphWindow::loadXML(Backend &backend, QDomElement &el)
         ps.name   = sigEl.attribute("name");
         ps.color  = QColor(sigEl.attribute("color"));
         _pendingSignals.append(ps);
+    }
+
+    // Restore user watch expressions
+    if (_exprTree) {
+        QMetaObject::invokeMethod(_decoderWorker, "clearActiveSignals", Qt::BlockingQueuedConnection);
+        for (auto v : _visualizations) v->clearSignals();
+        _exprTree->blockSignals(true);
+        _exprTree->clear();
+        qDeleteAll(_expressionSignals);
+        _expressionSignals.clear();
+        _editingExprSignal = nullptr;
+
+        QDomElement exprsEl = el.firstChildElement("expressions");
+        QDomNodeList exNodes = exprsEl.elementsByTagName("expression");
+        for (int i = 0; i < exNodes.count(); ++i) {
+            QDomElement exEl = exNodes.at(i).toElement();
+            bool idOk = false;
+            const uint32_t canId = exEl.attribute("canId").toUInt(&idOk, 0);
+            if (!idOk) continue;
+            const bool isExt = exEl.attribute("extended", "0").toInt() != 0;
+            const QString exprStr = exEl.attribute("expr");
+            auto compiled = CanExpression::compile(exprStr);
+            if (!compiled.ok()) continue;
+
+            const QString customName = exEl.attribute("name");
+            const QString unit = exEl.attribute("unit");
+            const bool enabled = exEl.attribute("enabled", "1").toInt() != 0;
+            const QColor savedColor = exEl.hasAttribute("color") ? QColor(exEl.attribute("color")) : QColor();
+
+            auto *gs = new GraphSignal(canId, isExt, customName, unit, compiled.expr);
+            _expressionSignals.append(gs);
+            const int chIdx = static_cast<int>(_expressionSignals.size() - 1);
+            addExpressionRow(gs, enabled, savedColor, chIdx);
+        }
+        _exprTree->blockSignals(false);
+        rebuildActiveSignals(false);
     }
 
     return true;
@@ -950,6 +1072,7 @@ void GraphWindow::populateSignalTree()
     // Snapshot currently active signals before clearing, so they survive setup changes.
     if (_pendingSignals.isEmpty() && _activeVisualization) {
         for (GraphSignal *gs : _activeVisualization->getSignals()) {
+            if (gs->isExpression()) continue;
             PendingSignal ps;
             ps.color = _activeVisualization->getSignalColor(gs);
             if (gs->isBusLoad()) {
@@ -1100,6 +1223,8 @@ void GraphWindow::populateSignalTree()
 
     if (!_pendingSignals.isEmpty())
         QTimer::singleShot(0, this, &GraphWindow::applyPendingSignals);
+    else if (!_expressionSignals.isEmpty())
+        rebuildActiveSignals(false);
 }
 
 void GraphWindow::refreshSignalTreeIcons()
@@ -1159,6 +1284,20 @@ void GraphWindow::applyThemeSignalColors()
             }
         }
         ++it;
+    }
+
+    if (_exprTree) {
+        for (int i = 0; i < _exprTree->topLevelItemCount(); ++i) {
+            QTreeWidgetItem *item = _exprTree->topLevelItem(i);
+            if (item->checkState(0) != Qt::Checked) continue;
+            auto *sig = static_cast<GraphSignal*>(item->data(0, Qt::UserRole).value<void*>());
+            if (!sig) continue;
+            const QColor color = item->icon(0).pixmap(1, 1).toImage().pixelColor(0, 0);
+            for (VisualizationWidget *v : std::as_const(_visualizations)) {
+                if (v)
+                    v->setSignalColor(sig, color);
+            }
+        }
     }
 }
 
@@ -1259,23 +1398,416 @@ void GraphWindow::onSignalItemChanged(QTreeWidgetItem *item, int column)
 
 void GraphWindow::onAddGraphClicked()
 {
-    if (_visualizations.isEmpty()) return;
+    rebuildActiveSignals(true);
+}
 
-    for (auto v : _visualizations) {
-        v->clearSignals();
+namespace {
+
+bool parseCanIdHex(const QString &raw, bool extended, uint32_t &outId, QString &error)
+{
+    QString s = raw.trimmed();
+    if (s.isEmpty())
+    {
+        error = QObject::tr("CAN ID is required (hex, e.g. 0x201)");
+        return false;
+    }
+    if (s.startsWith(QLatin1String("0x"), Qt::CaseInsensitive))
+        s = s.mid(2);
+    bool ok = false;
+    const uint32_t id = s.toUInt(&ok, 16);
+    if (!ok)
+    {
+        error = QObject::tr("Invalid hex CAN ID '%1'").arg(raw.trimmed());
+        return false;
+    }
+    const uint32_t maxId = extended ? 0x1FFFFFFFu : 0x7FFu;
+    if (id > maxId)
+    {
+        error = extended ? QObject::tr("Extended CAN ID must be <= 0x1FFFFFFF")
+                         : QObject::tr("Standard CAN ID must be <= 0x7FF (enable EFF for 29-bit)");
+        return false;
+    }
+    outId = id;
+    return true;
+}
+
+} // namespace
+
+void GraphWindow::setupExpressionsTab()
+{
+    _exprTab = new QWidget(ui->tabWidget);
+    auto *rootLayout = new QVBoxLayout(_exprTab);
+    rootLayout->setContentsMargins(6, 6, 6, 6);
+    rootLayout->setSpacing(6);
+
+    auto *form = new QGridLayout();
+    form->setHorizontalSpacing(6);
+    form->setVerticalSpacing(4);
+
+    _exprIdLabel = new QLabel(tr("CAN ID:"), _exprTab);
+    _exprIdEdit = new QLineEdit(_exprTab);
+    _exprIdEdit->setPlaceholderText(QStringLiteral("0x201"));
+    _exprIdEdit->setMaximumWidth(90);
+    _exprIdEdit->setFont(AppFonts::monoFont(9));
+
+    _exprExtCheck = new QCheckBox(tr("EFF"), _exprTab);
+    _exprExtCheck->setToolTip(tr("Extended 29-bit CAN ID"));
+
+    _exprUnitLabel = new QLabel(tr("Unit:"), _exprTab);
+    _exprUnitEdit = new QLineEdit(_exprTab);
+    _exprUnitEdit->setPlaceholderText(tr("rpm / deg"));
+
+    auto *row0 = new QHBoxLayout();
+    row0->setContentsMargins(0, 0, 0, 0);
+    row0->setSpacing(6);
+    row0->addWidget(_exprIdEdit);
+    row0->addWidget(_exprExtCheck);
+    row0->addWidget(_exprUnitLabel);
+    row0->addWidget(_exprUnitEdit, 1);
+
+    form->addWidget(_exprIdLabel, 0, 0);
+    form->addLayout(row0, 0, 1);
+
+    _exprFormulaLabel = new QLabel(tr("Expr:"), _exprTab);
+    _exprFormulaEdit = new QLineEdit(_exprTab);
+    _exprFormulaEdit->setFont(AppFonts::monoFont(9));
+    _exprFormulaEdit->setPlaceholderText(tr("e.g. f32(0) or i16be(2) * 0.1"));
+    _exprFormulaEdit->setToolTip(tr("Supported: u8/i8/u16/i16/u32/i32/f32/f64 (le/be, bare defaults to le),\n"
+                                    "b[i], bit(byte,bit), bits(start,len), sbits(start,len), dlc,\n"
+                                    "+ - * / % & | ^ << >>, abs/min/max/clamp/rad2deg/deg2rad"));
+    form->addWidget(_exprFormulaLabel, 1, 0);
+    form->addWidget(_exprFormulaEdit, 1, 1);
+
+    _exprNameLabel = new QLabel(tr("Name:"), _exprTab);
+    _exprNameEdit = new QLineEdit(_exprTab);
+    _exprNameEdit->setPlaceholderText(tr("Optional display name"));
+    _exprAddBtn = new QPushButton(tr("Add"), _exprTab);
+    _exprCancelBtn = new QPushButton(tr("Cancel"), _exprTab);
+    _exprCancelBtn->setVisible(false);
+
+    auto *row2 = new QHBoxLayout();
+    row2->setContentsMargins(0, 0, 0, 0);
+    row2->setSpacing(6);
+    row2->addWidget(_exprNameEdit, 1);
+    row2->addWidget(_exprAddBtn);
+    row2->addWidget(_exprCancelBtn);
+
+    form->addWidget(_exprNameLabel, 2, 0);
+    form->addLayout(row2, 2, 1);
+
+    rootLayout->addLayout(form);
+
+    _exprErrorLabel = new QLabel(_exprTab);
+    _exprErrorLabel->setWordWrap(true);
+    _exprErrorLabel->setVisible(false);
+    updateExpressionErrorTheme();
+    rootLayout->addWidget(_exprErrorLabel);
+
+    _exprTree = new QTreeWidget(_exprTab);
+    _exprTree->setRootIsDecorated(false);
+    _exprTree->setAlternatingRowColors(true);
+    _exprTree->setHeaderLabels({tr("Name"), tr("CAN ID"), tr("Expression"), tr("Value")});
+    _exprTree->header()->setStretchLastSection(true);
+    _exprTree->setColumnWidth(0, 110);
+    _exprTree->setColumnWidth(1, 70);
+    _exprTree->setColumnWidth(2, 120);
+    rootLayout->addWidget(_exprTree, 1);
+
+    auto *btnRow = new QHBoxLayout();
+    _exprEditBtn = new QPushButton(tr("Edit"), _exprTab);
+    _exprRemoveBtn = new QPushButton(tr("Remove"), _exprTab);
+    btnRow->addWidget(_exprEditBtn);
+    btnRow->addWidget(_exprRemoveBtn);
+    btnRow->addStretch(1);
+    rootLayout->addLayout(btnRow);
+
+    ui->tabWidget->addTab(_exprTab, tr("Expressions"));
+
+    connect(_exprIdEdit, &QLineEdit::textChanged, this, &GraphWindow::onExprInputChanged);
+    connect(_exprExtCheck, &QCheckBox::toggled, this, &GraphWindow::onExprInputChanged);
+    connect(_exprFormulaEdit, &QLineEdit::textChanged, this, &GraphWindow::onExprInputChanged);
+    connect(_exprFormulaEdit, &QLineEdit::returnPressed, this, &GraphWindow::onAddOrUpdateExpression);
+    connect(_exprNameEdit, &QLineEdit::returnPressed, this, &GraphWindow::onAddOrUpdateExpression);
+    connect(_exprAddBtn, &QPushButton::clicked, this, &GraphWindow::onAddOrUpdateExpression);
+    connect(_exprCancelBtn, &QPushButton::clicked, this, &GraphWindow::onCancelEditExpression);
+    connect(_exprEditBtn, &QPushButton::clicked, this, &GraphWindow::onEditSelectedExpression);
+    connect(_exprRemoveBtn, &QPushButton::clicked, this, &GraphWindow::onRemoveSelectedExpression);
+    connect(_exprTree, &QTreeWidget::itemChanged, this, &GraphWindow::onExpressionItemChanged);
+    connect(_exprTree, &QTreeWidget::itemDoubleClicked, this, &GraphWindow::onExpressionItemDoubleClicked);
+
+    auto *delShortcut = new QShortcut(QKeySequence::Delete, _exprTree);
+    delShortcut->setContext(Qt::WidgetShortcut);
+    connect(delShortcut, &QShortcut::activated, this, &GraphWindow::onRemoveSelectedExpression);
+}
+
+void GraphWindow::updateExpressionErrorTheme()
+{
+    if (!_exprErrorLabel) return;
+    const QColor errColor = ThemeManager::instance().colors().statusError;
+    _exprErrorLabel->setStyleSheet(QStringLiteral("color: %1;").arg(errColor.name()));
+}
+
+void GraphWindow::addExpressionRow(GraphSignal *sig, bool checked, const QColor &explicitColor, int channelIdx)
+{
+    auto *item = new QTreeWidgetItem(_exprTree);
+    const int hexWidth = sig->expressionIsExtended() ? 8 : 3;
+    const QString idText = QStringLiteral("0x%1")
+        .arg(QString::number(sig->expressionCanId(), 16).toUpper().rightJustified(hexWidth, QLatin1Char('0')));
+
+    item->setText(0, sig->name());
+    item->setText(1, idText);
+    item->setText(2, sig->expressionSource());
+    item->setText(3, QStringLiteral("—"));
+    item->setFont(1, AppFonts::monoFont(9));
+    item->setFont(2, AppFonts::monoFont(9));
+    item->setFont(3, AppFonts::monoFont(9));
+    item->setTextAlignment(3, Qt::AlignRight | Qt::AlignVCenter);
+    item->setCheckState(0, checked ? Qt::Checked : Qt::Unchecked);
+
+    item->setData(0, Qt::UserRole, QVariant::fromValue(static_cast<void*>(sig)));
+    item->setData(0, Qt::UserRole + 3, channelIdx);
+    const QString customName = (sig->name() == QStringLiteral("%1: %2").arg(idText, sig->expressionSource()))
+                                   ? QString()
+                                   : sig->name();
+    item->setData(0, Qt::UserRole + 5, customName);
+
+    const auto &channels = ThemeManager::instance().colors().channels;
+    QColor swatch = explicitColor.isValid()
+                        ? explicitColor
+                        : channels[channelIdx % std::max<int>(1, static_cast<int>(channels.size()))];
+    if (explicitColor.isValid())
+        item->setData(0, Qt::UserRole + 4, explicitColor);
+
+    QPixmap pix(12, 12);
+    pix.fill(swatch);
+    item->setIcon(0, QIcon(pix));
+}
+
+void GraphWindow::refreshExpressionIcons()
+{
+    if (!_exprTree) return;
+    const auto &channels = ThemeManager::instance().colors().channels;
+    const int channelCount = static_cast<int>(channels.size());
+    if (channelCount <= 0) return;
+
+    for (int i = 0; i < _exprTree->topLevelItemCount(); ++i)
+    {
+        QTreeWidgetItem *item = _exprTree->topLevelItem(i);
+        if (item->data(0, Qt::UserRole + 4).isValid())
+            continue;
+        const int chIdx = item->data(0, Qt::UserRole + 3).toInt();
+        QPixmap pix(12, 12);
+        pix.fill(channels[chIdx % channelCount]);
+        item->setIcon(0, QIcon(pix));
+    }
+}
+
+void GraphWindow::onExprInputChanged()
+{
+    if (!_exprErrorLabel) return;
+    const QString formula = _exprFormulaEdit->text().trimmed();
+    if (formula.isEmpty())
+    {
+        _exprErrorLabel->clear();
+        _exprErrorLabel->setVisible(false);
+        return;
+    }
+    const auto compiled = CanExpression::compile(formula);
+    if (!compiled.ok())
+    {
+        _exprErrorLabel->setText(compiled.error);
+        _exprErrorLabel->setVisible(true);
+        return;
+    }
+    uint32_t id = 0;
+    QString idErr;
+    if (!_exprIdEdit->text().trimmed().isEmpty() && !parseCanIdHex(_exprIdEdit->text(), _exprExtCheck->isChecked(), id, idErr))
+    {
+        _exprErrorLabel->setText(idErr);
+        _exprErrorLabel->setVisible(true);
+        return;
+    }
+    _exprErrorLabel->clear();
+    _exprErrorLabel->setVisible(false);
+}
+
+void GraphWindow::onAddOrUpdateExpression()
+{
+    uint32_t canId = 0;
+    QString idErr;
+    if (!parseCanIdHex(_exprIdEdit->text(), _exprExtCheck->isChecked(), canId, idErr))
+    {
+        _exprErrorLabel->setText(idErr);
+        _exprErrorLabel->setVisible(true);
+        _exprIdEdit->setFocus();
+        return;
     }
 
+    const QString formula = _exprFormulaEdit->text().trimmed();
+    const auto compiled = CanExpression::compile(formula);
+    if (!compiled.ok())
+    {
+        _exprErrorLabel->setText(compiled.error);
+        _exprErrorLabel->setVisible(true);
+        _exprFormulaEdit->setFocus();
+        return;
+    }
+
+    _exprErrorLabel->clear();
+    _exprErrorLabel->setVisible(false);
+
+    const bool isExt = _exprExtCheck->isChecked();
+    const QString customName = _exprNameEdit->text().trimmed();
+    const QString unit = _exprUnitEdit->text().trimmed();
+
+    auto *newSig = new GraphSignal(canId, isExt, customName, unit, compiled.expr);
+
+    if (_editingExprSignal)
+    {
+        // Replace existing row safely after draining the background worker.
+        QMetaObject::invokeMethod(_decoderWorker, "clearActiveSignals", Qt::BlockingQueuedConnection);
+        for (auto v : _visualizations) v->clearSignals();
+
+        QTreeWidgetItem *targetItem = nullptr;
+        for (int i = 0; i < _exprTree->topLevelItemCount(); ++i)
+        {
+            QTreeWidgetItem *item = _exprTree->topLevelItem(i);
+            if (static_cast<GraphSignal*>(item->data(0, Qt::UserRole).value<void*>()) == _editingExprSignal)
+            {
+                targetItem = item;
+                break;
+            }
+        }
+
+        const int oldIdx = _expressionSignals.indexOf(_editingExprSignal);
+        if (oldIdx >= 0)
+            _expressionSignals[oldIdx] = newSig;
+        else
+            _expressionSignals.append(newSig);
+        delete _editingExprSignal;
+        _editingExprSignal = nullptr;
+
+        if (targetItem)
+        {
+            _exprTree->blockSignals(true);
+            const int hexWidth = isExt ? 8 : 3;
+            const QString idText = QStringLiteral("0x%1")
+                .arg(QString::number(canId, 16).toUpper().rightJustified(hexWidth, QLatin1Char('0')));
+            targetItem->setText(0, newSig->name());
+            targetItem->setText(1, idText);
+            targetItem->setText(2, newSig->expressionSource());
+            targetItem->setText(3, QStringLiteral("—"));
+            targetItem->setData(0, Qt::UserRole, QVariant::fromValue(static_cast<void*>(newSig)));
+            targetItem->setData(0, Qt::UserRole + 5, customName);
+            _exprTree->blockSignals(false);
+        }
+        onCancelEditExpression();
+    }
+    else
+    {
+        _expressionSignals.append(newSig);
+        const int chIdx = static_cast<int>(_expressionSignals.size() - 1);
+        _exprTree->blockSignals(true);
+        addExpressionRow(newSig, true, QColor(), chIdx);
+        _exprTree->blockSignals(false);
+
+        _exprFormulaEdit->clear();
+        _exprNameEdit->clear();
+        _exprFormulaEdit->setFocus();
+    }
+
+    rebuildActiveSignals(true);
+}
+
+void GraphWindow::onCancelEditExpression()
+{
+    _editingExprSignal = nullptr;
+    _exprAddBtn->setText(tr("Add"));
+    _exprCancelBtn->setVisible(false);
+    _exprFormulaEdit->clear();
+    _exprNameEdit->clear();
+    _exprUnitEdit->clear();
+    _exprErrorLabel->clear();
+    _exprErrorLabel->setVisible(false);
+}
+
+void GraphWindow::onEditSelectedExpression()
+{
+    if (!_exprTree) return;
+    QTreeWidgetItem *item = _exprTree->currentItem();
+    if (!item) return;
+    onExpressionItemDoubleClicked(item, 0);
+}
+
+void GraphWindow::onExpressionItemDoubleClicked(QTreeWidgetItem *item, int /*column*/)
+{
+    if (!item) return;
+    auto *sig = static_cast<GraphSignal*>(item->data(0, Qt::UserRole).value<void*>());
+    if (!sig || !sig->isExpression()) return;
+
+    _editingExprSignal = sig;
+    const int hexWidth = sig->expressionIsExtended() ? 8 : 3;
+    _exprIdEdit->setText(QStringLiteral("0x%1")
+        .arg(QString::number(sig->expressionCanId(), 16).toUpper().rightJustified(hexWidth, QLatin1Char('0'))));
+    _exprExtCheck->setChecked(sig->expressionIsExtended());
+    _exprUnitEdit->setText(sig->unit());
+    _exprFormulaEdit->setText(sig->expressionSource());
+    _exprNameEdit->setText(item->data(0, Qt::UserRole + 5).toString());
+    _exprAddBtn->setText(tr("Update"));
+    _exprCancelBtn->setVisible(true);
+    _exprFormulaEdit->setFocus();
+    _exprFormulaEdit->selectAll();
+}
+
+void GraphWindow::onRemoveSelectedExpression()
+{
+    if (!_exprTree) return;
+    QTreeWidgetItem *item = _exprTree->currentItem();
+    if (!item) return;
+
+    auto *sig = static_cast<GraphSignal*>(item->data(0, Qt::UserRole).value<void*>());
+    if (sig == _editingExprSignal)
+        onCancelEditExpression();
+
+    QMetaObject::invokeMethod(_decoderWorker, "clearActiveSignals", Qt::BlockingQueuedConnection);
+    for (auto v : _visualizations) v->clearSignals();
+
+    delete item;
+    if (sig)
+    {
+        _expressionSignals.removeOne(sig);
+        delete sig;
+    }
+
+    rebuildActiveSignals(false);
+}
+
+void GraphWindow::onExpressionItemChanged(QTreeWidgetItem *item, int column)
+{
+    if (!item || column != 0) return;
+    rebuildActiveSignals(true);
+}
+
+void GraphWindow::rebuildActiveSignals(bool rewindWindow)
+{
+    if (_visualizations.isEmpty()) return;
+
+    for (auto v : _visualizations)
+        v->clearSignals();
+
     QTreeWidgetItemIterator it(ui->signalTree);
-    while (*it) {
-        if ((*it)->checkState(0) == Qt::Checked) {
-            void* sigPtr = (*it)->data(0, Qt::UserRole).value<void*>();
-            if (sigPtr) {
-                GraphSignal *sig = static_cast<GraphSignal*>(sigPtr);
+    while (*it)
+    {
+        if ((*it)->checkState(0) == Qt::Checked)
+        {
+            void *sigPtr = (*it)->data(0, Qt::UserRole).value<void*>();
+            if (sigPtr)
+            {
+                auto *sig = static_cast<GraphSignal*>(sigPtr);
                 BusInterfaceIdList interfaces = (*it)->data(0, Qt::UserRole + 1).value<BusInterfaceIdList>();
-
-                QColor sigColor = (*it)->icon(0).pixmap(1,1).toImage().pixelColor(0,0);
-
-                for (auto v : _visualizations) {
+                QColor sigColor = (*it)->icon(0).pixmap(1, 1).toImage().pixelColor(0, 0);
+                for (auto v : _visualizations)
+                {
                     v->addSignal(sig, interfaces);
                     v->setSignalColor(sig, sigColor);
                 }
@@ -1283,8 +1815,46 @@ void GraphWindow::onAddGraphClicked()
         }
         ++it;
     }
-    int windowSeconds = _activeVisualization ? _activeVisualization->getWindowDuration() : 0;
-    _sessionStartTime = -1.0;
-    emit requestDecoderRewindForWindow(windowSeconds);
+
+    if (_exprTree)
+    {
+        for (int i = 0; i < _exprTree->topLevelItemCount(); ++i)
+        {
+            QTreeWidgetItem *item = _exprTree->topLevelItem(i);
+            if (item->checkState(0) != Qt::Checked) continue;
+            auto *sig = static_cast<GraphSignal*>(item->data(0, Qt::UserRole).value<void*>());
+            if (!sig) continue;
+            QColor sigColor = item->icon(0).pixmap(1, 1).toImage().pixelColor(0, 0);
+            for (auto v : _visualizations)
+            {
+                v->addSignal(sig, BusInterfaceIdList{});
+                v->setSignalColor(sig, sigColor);
+            }
+        }
+    }
+
+    if (rewindWindow)
+    {
+        int windowSeconds = _activeVisualization ? _activeVisualization->getWindowDuration() : 0;
+        _sessionStartTime = -1.0;
+        emit requestDecoderRewindForWindow(windowSeconds);
+    }
     notifyWorkerActiveSignals();
+}
+
+void GraphWindow::updateExpressionLiveValues(const QMap<GraphSignal*, DecodedSignalData> &newPoints)
+{
+    if (!_exprTree || newPoints.isEmpty()) return;
+    for (int i = 0; i < _exprTree->topLevelItemCount(); ++i)
+    {
+        QTreeWidgetItem *item = _exprTree->topLevelItem(i);
+        auto *sig = static_cast<GraphSignal*>(item->data(0, Qt::UserRole).value<void*>());
+        if (!sig) continue;
+        const auto it = newPoints.constFind(sig);
+        if (it == newPoints.constEnd() || it->values.isEmpty()) continue;
+        const double latest = it->values.last();
+        const QString numStr = QString::number(latest, 'g', 6);
+        const QString u = sig->unit();
+        item->setText(3, u.isEmpty() ? numStr : QStringLiteral("%1 %2").arg(numStr, u));
+    }
 }

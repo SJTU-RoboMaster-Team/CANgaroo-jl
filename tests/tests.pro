@@ -22,3 +22,4 @@ SUBDIRS += \
     motor_dbc
 SUBDIRS += raw_tx_message
 SUBDIRS += hex_data
+SUBDIRS += can_expression
