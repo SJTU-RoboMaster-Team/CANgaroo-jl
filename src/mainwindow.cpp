@@ -63,6 +63,7 @@
 #include "window/RecordingDialog/RecordingDialog.h"
 #include "window/TriggerCaptureDialog/TriggerCaptureDialog.h"
 #include "window/HardwareDialog/HardwareDialog.h"
+#include "window/HelpDialog/HelpDialog.h"
 #include "window/MotorView/MotorView.h"
 #include "helpers/apphelpers.h"
 #include "helpers/translation.h"
@@ -158,6 +159,7 @@ void MainWindow::initActions()
     updateMeasurementActions();
 
     connect(ui->actionSave_Trace_to_file, &QAction::triggered, this, &MainWindow::saveTraceToFile);
+    connect(ui->actionUser_Guide, &QAction::triggered, this, &MainWindow::showUserGuide);
     connect(ui->actionCheck_for_Updates, &QAction::triggered, this, &MainWindow::checkForUpdates);
     connect(ui->actionAbout, &QAction::triggered, this, &MainWindow::showAboutDialog);
 
@@ -355,6 +357,7 @@ void MainWindow::applyActionIcons()
     setIcon(ui->actionReload_Interfaces,  "view-refresh");
     setIcon(ui->actionHardware,           "drive-harddisk-usb");
     setIcon(ui->actionSetup,              "preferences-other");
+    setIcon(ui->actionUser_Guide,         "help-about");
     setIcon(ui->actionAbout,              "help-about");
     setIcon(ui->action_TraceClear,        "edit-clear");
     setIcon(ui->actionSave_Trace_to_file, "document-save");
@@ -1456,6 +1459,18 @@ QString formatDisplayVersion(const QString &version)
 }
 
 } // namespace
+
+void MainWindow::showUserGuide()
+{
+    if (!_helpDlg)
+    {
+        _helpDlg = new HelpDialog(this);
+        _helpDlg->setAttribute(Qt::WA_DeleteOnClose);
+    }
+    _helpDlg->show();
+    _helpDlg->raise();
+    _helpDlg->activateWindow();
+}
 
 void MainWindow::showAboutDialog()
 {

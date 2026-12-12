@@ -57,6 +57,7 @@ class MainWindow;
 class ConfigurableWidget;
 class SetupDialog;
 class HardwareDialog;
+class HelpDialog;
 class UpdateChecker;
 struct UpdateCheckResult;
 
@@ -90,6 +91,7 @@ public slots:
     QDockWidget *addMotorWidget(QMainWindow *parent = nullptr);
 
     bool showSetupDialog();
+    void showUserGuide();
     void showAboutDialog();
 
     void startMeasurement();
@@ -119,6 +121,7 @@ private:
     Ui::MainWindow *ui;
     SetupDialog *_setupDlg = nullptr;
     QPointer<HardwareDialog> _hardwareDlg;
+    QPointer<HelpDialog> _helpDlg;
     QSettings settings;
 
     bool _workspaceModified = false;
