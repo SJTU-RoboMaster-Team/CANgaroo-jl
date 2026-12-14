@@ -65,6 +65,7 @@ jobs:
 
       - name: Run unit tests
         run: |
+          export QT_QPA_PLATFORM=offscreen
           cd build/tests
           status=0
           for test in *_test.exe; do
@@ -72,6 +73,23 @@ jobs:
             ./"$test" -silent || status=1
           done
           exit $status
+
+      - name: Verify Chinese translation (lrelease)
+        run: |
+          mkdir -p build
+          out=$(lrelease src/translations/i18n_zh_cn.ts -qm build/i18n_zh_cn.check.qm 2>&1)
+          echo "$out"
+          if echo "$out" | grep -qiE '([1-9][0-9]* unfinished|Ignored [1-9][0-9]* untranslated)' || ! echo "$out" | grep -q '0 unfinished'; then
+            echo "::error::Incomplete translations found in src/translations/i18n_zh_cn.ts"
+            exit 1
+          fi
+          h1=$(sha256sum build/i18n_zh_cn.check.qm | awk '{print $1}')
+          h2=$(sha256sum src/translations/i18n_zh_cn.qm | awk '{print $1}')
+          if [ "$h1" != "$h2" ]; then
+            echo "::error::src/translations/i18n_zh_cn.qm is out of sync with .ts; run lrelease"
+            exit 1
+          fi
+          rm -f build/i18n_zh_cn.check.qm
 
       - name: List build output
         run: |
@@ -94,46 +112,36 @@ jobs:
             --no-system-d3d-compiler \
             "$EXE"
 
-      - name: Add MinGW runtime DLLs
-        run: |
-          cp /ucrt64/bin/libgcc_s_seh-1.dll dist/
-          cp /ucrt64/bin/libstdc++-6.dll dist/
-          cp /ucrt64/bin/libwinpthread-1.dll dist/
-          cp /ucrt64/bin/libmd4c.dll dist/
-          cp /ucrt64/bin/libharfbuzz-0.dll dist/
-          cp /ucrt64/bin/libfreetype-6.dll dist/
-          cp /ucrt64/bin/libpng16-16.dll dist/
-          cp /ucrt64/bin/zlib1.dll dist/
-          cp /ucrt64/bin/libdouble-conversion.dll dist/
-          cp /ucrt64/bin/libb2-1.dll dist/
-          cp /ucrt64/bin/libicuin78.dll dist/
-          cp /ucrt64/bin/libbrotlidec.dll dist/
-          cp /ucrt64/bin/libzstd.dll dist/
-          cp /ucrt64/bin/libicuuc78.dll dist/
-          cp /ucrt64/bin/libpcre2-16-0.dll dist/
-
       - name: Deploy MinGW runtime dependencies
         run: |
-          EXE=$(ls dist/*.exe | head -n 1)
+          echo "Resolving UCRT64 runtime dependencies for dist binaries and Qt plugins"
 
-          echo "Resolving UCRT64 runtime dependencies for $EXE"
-
-          ntldd -R "$EXE" \
-            | grep ucrt64 \
+          find dist -type f \( -name "*.exe" -o -name "*.dll" \) -print0 \
+            | xargs -0 -r ntldd -R \
+            | grep -i ucrt64 \
             | awk '{print $3}' \
             | sort -u \
             | while IFS= read -r file; do
-              # Convert Windows path to Linux path
               linux_path=$(echo "$file" | sed -E 's|([A-Za-z]):\\|/\L\1/|; s|\\|/|g')
-
-              echo "Copying $linux_path"
-              cp "$linux_path" dist/ || echo "Skipped $linux_path"
-              done
+              if [ -f "$linux_path" ]; then
+                echo "Copying $linux_path"
+                cp -u "$linux_path" dist/
+              else
+                echo "::error::Resolved runtime DLL not found on disk: $linux_path"
+                exit 1
+              fi
+            done
 
       - name: Verify missing DLLs
         run: |
           EXE=$(ls dist/*.exe | head -n 1)
-          ntldd "$EXE" || true
+          missing=$(ntldd -R "$EXE" | grep -i "not found" | grep -viE "api-ms-win-|ext-ms-win-" || true)
+          if [ -n "$missing" ]; then
+            echo "::error::Missing runtime DLL dependencies detected:"
+            echo "$missing"
+            exit 1
+          fi
+          echo "All runtime DLL dependencies resolved."
 
       - name: Zip
         shell: pwsh

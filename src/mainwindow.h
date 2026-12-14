@@ -73,6 +73,7 @@ public:
     bool isDarkMode();
 
     void loadWorkspaceFromFile(const QString &filename);
+    bool saveWorkspaceToFile(const QString &filename);
 
 protected:
     void closeEvent(QCloseEvent *event) override;
@@ -189,7 +190,6 @@ private:
     void clearWorkspace();
     bool loadWorkspaceTab(QDomElement el);
     bool loadWorkspaceSetup(QDomElement el);
-    bool saveWorkspaceToFile(const QString &filename);
 
     void newWorkspace();
     void loadWorkspace();
