@@ -23,3 +23,4 @@ SUBDIRS += \
 SUBDIRS += raw_tx_message
 SUBDIRS += hex_data
 SUBDIRS += can_expression
+SUBDIRS += gui_smoke
