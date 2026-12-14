@@ -13,7 +13,7 @@ QT += network
 
 CONFIG += warn_on c++20
 
-VERSION = 0.7.2
+VERSION = 0.8.0
 DEFINES += VERSION_STRING=\\\"$${VERSION}\\\"
 
 INCLUDEPATH += $$PWD

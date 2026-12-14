@@ -146,8 +146,8 @@ jobs:
       - name: Zip
         shell: pwsh
         run: |
-          # named after the program version (VERSION in src/src.pro)
-          $version = (Select-String -Path src/src.pro -Pattern '^VERSION\s*=\s*(\S+)').Matches[0].Groups[1].Value
+          # named after the program version (VERSION in src/app_common.pri)
+          $version = (Select-String -Path src/app_common.pri -Pattern '^VERSION\s*=\s*(\S+)').Matches[0].Groups[1].Value
           $name = "CANgaroo-$version-windows-x64"
           Move-Item dist $name
           Compress-Archive -Path $name -DestinationPath "$name.zip"
@@ -173,11 +173,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
-      # The package is named after VERSION in src/src.pro: a tag that does not
+      # The package is named after VERSION in src/app_common.pri: a tag that does not
       # match it would publish a file with another version than the release
-      - name: Check tag against src/src.pro
+      - name: Check tag against src/app_common.pri
         run: |
-          VERSION=$(grep '^VERSION' src/src.pro | sed 's/VERSION\s*=\s*//')
+          VERSION=$(grep '^VERSION' src/app_common.pri | sed 's/VERSION\s*=\s*//')
           TAG="${GITHUB_REF_NAME#[Vv]}"
           if [ "$TAG" != "$VERSION" ]; then
             echo "::error::tag ${GITHUB_REF_NAME} does not match VERSION = ${VERSION} in src/src.pro"
