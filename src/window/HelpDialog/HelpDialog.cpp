@@ -228,7 +228,7 @@ Trace 视图顶部可在两种模式间切换：
     t.append({QStringLiteral("4. 黑匣子触发捕获"), QStringLiteral(R"MD(
 # 4. 黑匣子抓偶发故障（触发捕获）
 
-打开 **测量 → 触发捕获（黑匣子）...**（或工具栏 **触发** 按钮），软件会在内存环形缓冲中滚动保留最近几秒报文；条件命中时自动导出「触发前 N 秒 + 触发后 M 秒」切片文件，并在 Graph 时间轴上标出触发竖线。
+打开 **Trace → 触发捕获（黑匣子）...**（或工具栏 **触发** 按钮），软件会在内存环形缓冲中滚动保留最近几秒报文；条件命中时自动导出「触发前 N 秒 + 触发后 M 秒」切片文件，并在 Graph 时间轴上标出触发竖线。
 
 ### 4.1 触发规则类型
 编辑弹窗按所选类型只显示对应字段：
@@ -270,8 +270,8 @@ Trace 视图顶部可在两种模式间切换：
     t.append({QStringLiteral("7. 录制与离线回放"), QStringLiteral(R"MD(
 # 7. 长日志录制与离线回放
 
-- **连续分卷录制**：通过 **测量 → 录制选项...** 配好路径、格式（CSV / Vector ASC / Linux `candump`）和单卷大小后，按 `Ctrl+R` 或点 **测量 → 录制 Trace 到文件** 开始连续录制。
-- **导出当前 Trace**：**Trace → 保存 Trace 到文件...** 或 **Trace → 导出完整 Trace** 导出当前缓冲帧。
+- **实时录制到文件（连续分卷）**：通过 **Trace → 实时录制设置...**（或工具栏 **录制** 下拉菜单）配好路径、格式（CSV / Vector ASC / Linux `candump`）和单卷大小后，按 `Ctrl+R` 或点 **Trace → 实时录制到文件** 开始无上限流式录制。
+- **导出当前缓冲（一次性快照）**：通过 **Trace → 导出当前缓冲...** 导出当前内存缓冲中的报文。
 - **离线回放（回放视图）**：通过 **窗口 → 新建 → 回放视图** 导入 CSV / ASC / candump 后：
   - 支持播放 / 暂停 / 停止 / 单步 / 拖动进度条 / 倍速播放 / 方向过滤；
   - 点击 **载入 Trace** 可在不插硬件的情况下把历史日志送入 Trace 和 Graph，直接写表达式分析历史波形。
@@ -377,7 +377,7 @@ Open **Window → New → Graph View** (`Ctrl+Shift+G`) or **Window → Standalo
     t.append({QStringLiteral("4. Trigger Capture"), QStringLiteral(R"MD(
 # 4. Blackbox Capture (Trigger Capture)
 
-Open **Measurement → Trigger Capture (Blackbox)...** (or toolbar **Trigger**) to buffer the last N seconds in RAM and automatically save a pre+post-trigger slice whenever a rule fires (also marked on Graph View).
+Open **Trace → Trigger Capture (Blackbox)...** (or toolbar **Trigger**) to buffer the last N seconds in RAM and automatically save a pre+post-trigger slice whenever a rule fires (also marked on Graph View).
 
 - **Expression Threshold (default)**: Uses the same formula syntax as Graph View (e.g. `0x201: abs(i16be(2)) > 6000`).
 - **Frame / Byte Mask Match**: Matches ID range and optional `(B[i] & mask) op value`.
@@ -402,8 +402,8 @@ Open **Window → New → Motor View** (`Ctrl+Shift+M`) to monitor **DJI M3508 /
     t.append({QStringLiteral("7. Recording & Replay"), QStringLiteral(R"MD(
 # 7. Recording, Export & Offline Replay
 
-- **Continuous Recording**: Configure path, format (CSV / Vector ASC / Linux `candump`), and split size in **Measurement → Recording Options...**, then toggle **Measurement → Record Trace to File** (`Ctrl+R`).
-- **Export Trace**: Use **Trace → Save Trace to file...** or **Trace → Export full trace**.
+- **Record Live to File**: Configure path, format (CSV / Vector ASC / Linux `candump`), and split size in **Trace → Recording Settings...** (or the toolbar **Record** dropdown), then toggle **Trace → Record Live to File** (`Ctrl+R`) for lossless disk streaming without the in-memory limit.
+- **Export Trace Buffer**: Use **Trace → Export Trace Buffer...** to save a one-time snapshot of the current in-memory buffer.
 - **Replay View** (**Window → New → Replay View**): Import CSV / ASC / candump logs, play or step through frames, or click **Load to Trace** to inspect historical waveforms offline without hardware.
 )MD")});
 
