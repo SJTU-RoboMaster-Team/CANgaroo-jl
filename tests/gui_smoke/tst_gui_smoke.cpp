@@ -20,11 +20,15 @@
 #include <QApplication>
 #include <QDockWidget>
 #include <QFile>
+#include <QLineEdit>
+#include <QPushButton>
 #include <QSettings>
+#include <QSplitter>
 #include <QStyleFactory>
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QToolButton>
 #include <QTreeView>
 
 #include "mainwindow.h"
@@ -36,6 +40,8 @@
 #include "core/TraceFileReader.h"
 #include "helpers/appfonts.h"
 #include "helpers/translation.h"
+#include "window/GraphWindow/GraphWindow.h"
+#include "window/GraphWindow/TimeSeriesVisualization.h"
 #include "window/HelpDialog/HelpDialog.h"
 #include "window/TraceWindow/TraceWindow.h"
 
@@ -167,6 +173,19 @@ private slots:
         QVERIFY(_window->addTxGeneratorWidget() != nullptr);
         QVERIFY(_window->addReplayWidget() != nullptr);
 
+        // Regression: floating a dock must keep Qt's native QDockWidget flags
+        // instead of mutating windowFlags via deferred singleShot(0) mid-drag.
+        auto *statusDock = _window->findChild<QDockWidget *>(QStringLiteral("dock_status"));
+        QVERIFY(statusDock != nullptr);
+        statusDock->setFloating(true);
+        const Qt::WindowFlags floatFlags = statusDock->windowFlags();
+        QTest::qWait(40);
+        QVERIFY(statusDock->isFloating());
+        QCOMPARE(statusDock->windowFlags(), floatFlags);
+        statusDock->setFloating(false);
+        QTest::qWait(20);
+        QVERIFY(!statusDock->isFloating());
+
         _window->showUserGuide();
         auto *helpDlg = _window->findChild<HelpDialog *>();
         QVERIFY(helpDlg != nullptr);
@@ -212,6 +231,83 @@ private slots:
         QVERIFY(Translation::apply(QStringLiteral("en_US")));
         QCoreApplication::processEvents();
         QCOMPARE(ThemeManager::instance().currentTheme(), ThemeManager::Light);
+    }
+
+    void graphLayoutExprHintsAndPruneRecovery()
+    {
+        // Poison saved tab width to simulate a previously wide/mis-sized panel.
+        QSettings settings;
+        settings.setValue(QStringLiteral("GraphWindow/tabWidgetWidth"), 850);
+
+        auto gw = std::make_unique<GraphWindow>(nullptr, Backend::instance());
+        gw->resize(1000, 700);
+        gw->show();
+        QTest::qWait(60);
+
+        auto *splitter = gw->findChild<QSplitter *>(QStringLiteral("verticalMainSplitter"));
+        QVERIFY(splitter != nullptr);
+        const QList<int> sizes = splitter->sizes();
+        QCOMPARE(sizes.size(), 2);
+        QVERIFY2(sizes[0] >= 550, qPrintable(QStringLiteral("Chart pane crushed: %1 vs %2").arg(sizes[0]).arg(sizes[1])));
+
+        // Verify quick expression hint chip inserts into the expression formula input.
+        QToolButton *chipBtn = nullptr;
+        for (QToolButton *btn : gw->findChildren<QToolButton *>()) {
+            if (btn->text() == QLatin1String("i16be(0)")) {
+                chipBtn = btn;
+                break;
+            }
+        }
+        QVERIFY(chipBtn != nullptr);
+        QLineEdit *exprEdit = nullptr;
+        QLineEdit *idEdit = nullptr;
+        QPushButton *addBtn = nullptr;
+        for (QLineEdit *le : gw->findChildren<QLineEdit *>()) {
+            if (le->placeholderText().contains(QLatin1String("f32(0)"))) exprEdit = le;
+            if (le->placeholderText() == QLatin1String("0x201")) idEdit = le;
+        }
+        for (QPushButton *pb : gw->findChildren<QPushButton *>()) {
+            if (pb->text() == QLatin1String("Add")) addBtn = pb;
+        }
+        QVERIFY(exprEdit != nullptr);
+        QVERIFY(idEdit != nullptr);
+        QVERIFY(addBtn != nullptr);
+
+        idEdit->setText(QStringLiteral("0x201"));
+        chipBtn->click();
+        QCOMPARE(exprEdit->text(), QStringLiteral("i16be(0)"));
+        exprEdit->setText(QStringLiteral("i16be(2)"));
+        addBtn->click();
+        QTest::qWait(60);
+
+        // Trigger BusTrace pruning and verify GraphWindow continues decoding frames after prune.
+        BusTrace *trace = Backend::instance().getTrace();
+        const int origMax = trace->maxSize();
+        trace->clear();
+        trace->setMaxSize(100);
+
+        auto feedBatch = [&](int startIdx, int count, int16_t rpm) {
+            for (int i = 0; i < count; ++i) {
+                BusMessage m = makeSampleDjiFrame(0x201, 1000, rpm, 10, 30);
+                m.setTimestamp(1700000000.0 + (startIdx + i) * 0.005);
+                trace->enqueueMessage(m, i + 1 < count);
+            }
+            QTest::qWait(120);
+        };
+
+        feedBatch(0, 120, 100);   // triggers first prune (> 100 -> ~90)
+        feedBatch(120, 40, 250);  // post-prune frames (previously stalled forever!)
+
+        auto *tsv = gw->findChild<TimeSeriesVisualization *>();
+        QVERIFY(tsv != nullptr);
+        const auto seriesMap = tsv->seriesMap();
+        QVERIFY(!seriesMap.isEmpty());
+        const QList<QPointF> pts = seriesMap.first()->points();
+        QVERIFY(!pts.isEmpty());
+        QCOMPARE(pts.last().y(), 250.0);
+
+        trace->setMaxSize(origMax);
+        trace->clear();
     }
 };
 

@@ -21,6 +21,8 @@
 */
 
 #include "BusTrace.h"
+#include <algorithm>
+#include <limits>
 #include <QMutexLocker>
 #include <QFile>
 
@@ -38,13 +40,15 @@
 BusTrace::BusTrace(Backend &backend, QObject *parent, int flushInterval)
   : QObject(parent),
     _backend(backend),
+    _dataRowsUsed(0),
+    _newRows(0),
     _maxSize(50000),
     _isTimerRunning(false),
     _mutex(),
     _timerMutex(),
     _flushTimer(this)
 {
-    clear();
+    _data.resize(pool_chunk_size);
     _flushTimer.setSingleShot(true);
     _flushTimer.setInterval(flushInterval);
     connect(&_flushTimer, &QTimer::timeout, this, &BusTrace::flushQueue);
@@ -63,6 +67,8 @@ void BusTrace::clear()
     _data.resize(pool_chunk_size);
     _dataRowsUsed = 0;
     _newRows = 0;
+    _baseSeq = 0;
+    ++_generation;
     _pruneWarned = false;
     _muxCache.clear();
     emit afterClear();
@@ -90,6 +96,84 @@ QVector<BusMessage> BusTrace::getSnapshot(int maxCount)
         result.append(_data.at(i));
     }
     return result;
+}
+
+BusTraceBatch BusTrace::readSince(uint64_t sinceSeq, uint64_t sinceGeneration, int maxCount)
+{
+    QMutexLocker locker(&_mutex);
+    BusTraceBatch batch;
+    batch.generation = _generation;
+
+    const uint64_t endSeq = _baseSeq + static_cast<uint64_t>(_dataRowsUsed);
+    uint64_t startSeq = _baseSeq;
+
+    if (sinceGeneration != _generation) {
+        batch.reset = true;
+        startSeq = _baseSeq;
+    } else if (sinceSeq < _baseSeq) {
+        batch.droppedCount = _baseSeq - sinceSeq;
+        startSeq = _baseSeq;
+    } else if (sinceSeq >= endSeq) {
+        batch.nextSeq = endSeq;
+        return batch;
+    } else {
+        startSeq = sinceSeq;
+    }
+
+    uint64_t count = endSeq - startSeq;
+    if (maxCount > 0) {
+        count = std::min(count, static_cast<uint64_t>(maxCount));
+    }
+
+    const int startIdx = static_cast<int>(startSeq - _baseSeq);
+    const int copyCount = static_cast<int>(count);
+    batch.messages.reserve(copyCount);
+    for (int i = 0; i < copyCount; ++i) {
+        batch.messages.append(_data.at(startIdx + i));
+    }
+    batch.nextSeq = startSeq + count;
+    return batch;
+}
+
+BusTraceBatch BusTrace::readRecentWindow(int windowSeconds)
+{
+    QMutexLocker locker(&_mutex);
+    BusTraceBatch batch;
+    batch.generation = _generation;
+    batch.nextSeq = _baseSeq + static_cast<uint64_t>(_dataRowsUsed);
+
+    if (_dataRowsUsed <= 0) {
+        return batch;
+    }
+
+    int startIdx = 0;
+    if (windowSeconds > 0) {
+        const int64_t latestUs = _data.at(_dataRowsUsed - 1).getTimestamp_us();
+        const int64_t windowUs = static_cast<int64_t>(windowSeconds) * 1000000LL;
+        const int64_t cutoffUs =
+            (latestUs > std::numeric_limits<int64_t>::min() + windowUs)
+                ? (latestUs - windowUs)
+                : std::numeric_limits<int64_t>::min();
+
+        int lo = 0;
+        int hi = _dataRowsUsed - 1;
+        while (lo < hi) {
+            const int mid = lo + (hi - lo) / 2;
+            if (_data.at(mid).getTimestamp_us() < cutoffUs) {
+                lo = mid + 1;
+            } else {
+                hi = mid;
+            }
+        }
+        startIdx = lo;
+    }
+
+    const int copyCount = _dataRowsUsed - startIdx;
+    batch.messages.reserve(copyCount);
+    for (int i = startIdx; i < _dataRowsUsed; ++i) {
+        batch.messages.append(_data.at(i));
+    }
+    return batch;
 }
 
 void BusTrace::enqueueMessage(const BusMessage &msg, bool more_to_follow)
@@ -133,6 +217,7 @@ void BusTrace::flushQueue()
 
     int toRemove = 0;
     int maxSize = 0;
+    uint64_t pruneGeneration = 0;
     bool warnPrune = false;
     {
         QMutexLocker locker(&_mutex);
@@ -161,7 +246,11 @@ void BusTrace::flushQueue()
         // don't prune on every flush. Covers a limit lowered below the current size.
         if (_dataRowsUsed > _maxSize) {
             toRemove = _dataRowsUsed - _maxSize + _maxSize / 10;
+            if (toRemove > _dataRowsUsed) {
+                toRemove = _dataRowsUsed;
+            }
             maxSize = _maxSize;
+            pruneGeneration = _generation;
             warnPrune = !_pruneWarned;
             _pruneWarned = true;
         }
@@ -180,12 +269,19 @@ void BusTrace::flushQueue()
 
     if (toRemove > 0) {
         emit beforeRemove(toRemove);
+        bool removed = false;
         {
             QMutexLocker locker(&_mutex);
-            _data.remove(0, toRemove);
-            _dataRowsUsed -= toRemove;
+            if (_generation == pruneGeneration && toRemove <= _dataRowsUsed) {
+                _data.remove(0, toRemove);
+                _dataRowsUsed -= toRemove;
+                _baseSeq += static_cast<uint64_t>(toRemove);
+                removed = true;
+            }
         }
-        emit afterRemove(toRemove);
+        if (removed) {
+            emit afterRemove(toRemove);
+        }
     }
 }
 

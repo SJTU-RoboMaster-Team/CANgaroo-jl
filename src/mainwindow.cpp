@@ -158,17 +158,18 @@ void MainWindow::initActions()
     connect(&backend(), &Backend::endMeasurement, this, &MainWindow::updateMeasurementActions);
     updateMeasurementActions();
 
-    connect(ui->actionSave_Trace_to_file, &QAction::triggered, this, &MainWindow::saveTraceToFile);
     connect(ui->actionUser_Guide, &QAction::triggered, this, &MainWindow::showUserGuide);
     connect(ui->actionCheck_for_Updates, &QAction::triggered, this, &MainWindow::checkForUpdates);
     connect(ui->actionAbout, &QAction::triggered, this, &MainWindow::showAboutDialog);
 
-    auto *actionExportFull = new QAction(tr("Export full trace"), this);
+    auto *actionExportFull = new QAction(tr("&Export Trace Buffer..."), this);
+    actionExportFull->setToolTip(tr("Save a snapshot of the current in-memory Trace buffer to a file"));
     connect(actionExportFull, &QAction::triggered, this, &MainWindow::exportFullTrace);
     ui->menu_Trace->addAction(actionExportFull);
     _actionExportFull = actionExportFull;
 
-    auto *actionImportFull = new QAction(tr("Import full trace"), this);
+    auto *actionImportFull = new QAction(tr("&Import Trace File..."), this);
+    actionImportFull->setToolTip(tr("Load a saved CAN/FD trace file into the Trace view"));
     connect(actionImportFull, &QAction::triggered, this, &MainWindow::importFullTrace);
     ui->menu_Trace->addAction(actionImportFull);
     _actionImportFull = actionImportFull;
@@ -360,7 +361,8 @@ void MainWindow::applyActionIcons()
     setIcon(ui->actionUser_Guide,         "help-about");
     setIcon(ui->actionAbout,              "help-about");
     setIcon(ui->action_TraceClear,        "edit-clear");
-    setIcon(ui->actionSave_Trace_to_file, "document-save");
+    setIcon(_actionExportFull,            "document-save");
+    setIcon(_actionImportFull,            "document-open");
 
     if (ui->actionCheck_for_Updates)
         ui->actionCheck_for_Updates->setIcon(QIcon::fromTheme("system-software-update", symbolicIcon("view-refresh")));
@@ -503,25 +505,29 @@ void MainWindow::initRecording()
     TraceRecorder *recorder = backend().getTraceRecorder();
     recorder->setConfig(loadRecordingConfig(settings));
 
-    _actionRecord = new QAction(tr("&Record Trace to File"), this);
+    _actionRecord = new QAction(tr("&Record Live to File"), this);
     _actionRecord->setCheckable(true);
     _actionRecord->setShortcut(QKeySequence(QStringLiteral("Ctrl+R")));
     _actionRecord->setIconText(tr("Record"));
-    _actionRecord->setToolTip(tr("Continuously record all traffic to a file (Ctrl+R)"));
+    _actionRecord->setToolTip(tr("Stream all traffic directly to disk without the in-memory limit (Ctrl+R)"));
     _actionRecord->setIcon(QIcon::fromTheme(QStringLiteral("media-record")));
 
-    auto *actionRecordOptions = new QAction(tr("Recording &Options..."), this);
+    auto *actionRecordOptions = new QAction(tr("Recording &Settings..."), this);
     auto *actionOpenFolder = new QAction(tr("Open Recording &Folder"), this);
     _actionRecordOptions = actionRecordOptions;
     _actionOpenFolder = actionOpenFolder;
 
-    ui->menuMeasurement->insertAction(ui->actionSetup, _actionRecord);
-    ui->menuMeasurement->insertAction(ui->actionSetup, actionRecordOptions);
-    ui->menuMeasurement->insertSeparator(ui->actionSetup);
+    ui->menu_Trace->addSeparator();
+    ui->menu_Trace->addAction(_actionRecord);
+    ui->menu_Trace->addAction(actionRecordOptions);
+    ui->menu_Trace->addAction(actionOpenFolder);
 
     auto *recordMenu = new QMenu(this);
     recordMenu->addAction(actionRecordOptions);
     recordMenu->addAction(actionOpenFolder);
+    recordMenu->addSeparator();
+    if (_actionExportFull)
+        recordMenu->addAction(_actionExportFull);
 
     _btnRecord = new QToolButton(this);
     _btnRecord->setObjectName(QStringLiteral("btnRecord"));
@@ -582,6 +588,7 @@ void MainWindow::showRecordingDialog()
     const RecordingConfig config = dlg.config();
     saveRecordingConfig(settings, config);
     recorder->setConfig(config);
+    updateRecordingStatus();
 }
 
 void MainWindow::updateRecordingStatus()
@@ -610,8 +617,12 @@ void MainWindow::updateRecordingStatus()
     }
     else if (recorder->isArmed())
     {
-        _recordStatusLabel->setText(tr("Recording armed, starts with measurement"));
-        _recordStatusLabel->setToolTip(QDir::toNativeSeparators(recorder->config().folder));
+        const QString folderName = QFileInfo(recorder->config().folder).fileName();
+        const QString fmt = traceFormatExtension(recorder->config().format).toUpper();
+        _recordStatusLabel->setText(tr("REC armed → %1 (%2)")
+                                        .arg(folderName.isEmpty() ? recorder->config().folder : folderName, fmt));
+        _recordStatusLabel->setToolTip(tr("Starts with measurement. Output folder:\n%1")
+                                           .arg(QDir::toNativeSeparators(recorder->config().folder)));
         _recordStatusLabel->setStyleSheet(QString());
         _recordStatusLabel->setVisible(true);
     }
@@ -633,13 +644,14 @@ void MainWindow::initTriggerCapture()
         mgr->setConfig(defaultCfg);
     }
 
-    _actionTriggerCapture = new QAction(tr("&Trigger Capture (Blackbox)..."), this);
-    _actionTriggerCapture->setToolTip(tr("Configure pre/post-trigger blackbox slice capture"));
-    ui->menuMeasurement->insertAction(ui->actionSetup, _actionTriggerCapture);
+    _actionTriggerCapture = new QAction(tr("&Trigger Capture..."), this);
+    _actionTriggerCapture->setToolTip(tr("Configure pre/post-trigger slice capture"));
+    ui->menu_Trace->addSeparator();
+    ui->menu_Trace->addAction(_actionTriggerCapture);
 
     _btnTriggerCapture = new QToolButton(this);
     _btnTriggerCapture->setText(tr("Trigger"));
-    _btnTriggerCapture->setToolTip(tr("Configure pre/post-trigger blackbox capture"));
+    _btnTriggerCapture->setToolTip(tr("Configure pre/post-trigger capture"));
     _btnTriggerCapture->setCursor(Qt::PointingHandCursor);
     _btnTriggerCapture->setCheckable(true);
     connect(_btnTriggerCapture, &QToolButton::clicked, this, &MainWindow::showTriggerCaptureDialog);
@@ -1309,7 +1321,6 @@ QDockWidget *MainWindow::makeDock(const QString &title, const char *titleSource,
         dock->raise();
     }
 
-    setupDockFloatReparent(dock, parent);
     return dock;
 }
 
@@ -1375,24 +1386,6 @@ QDockWidget *MainWindow::addMotorWidget(QMainWindow *parent)
 {
     return makeDock(tr("Motor View"), "Motor View", QStringLiteral("dock_motor"),
                     new MotorView(nullptr, backend()), parent);
-}
-
-void MainWindow::setupDockFloatReparent(QDockWidget *dock, QMainWindow *innerParent)
-{
-    (void)innerParent;
-    connect(dock, &QDockWidget::topLevelChanged, this, [dock](bool floating)
-    {
-        if (floating)
-        {
-            // Deferred so we don't destroy the window handle mid-drag.
-            QTimer::singleShot(0, dock, [dock]()
-            {
-                dock->setWindowFlags(Qt::Window | Qt::CustomizeWindowHint
-                                     | Qt::WindowTitleHint | Qt::WindowCloseButtonHint);
-                dock->show();
-            });
-        }
-    });
 }
 
 void MainWindow::on_actionCan_Status_View_triggered()
@@ -1838,9 +1831,15 @@ void MainWindow::retranslateCustomUi()
     if (_actionCloseTab)
         _actionCloseTab->setText(tr("Close Tab"));
     if (_actionExportFull)
-        _actionExportFull->setText(tr("Export full trace"));
+    {
+        _actionExportFull->setText(tr("&Export Trace Buffer..."));
+        _actionExportFull->setToolTip(tr("Save a snapshot of the current in-memory Trace buffer to a file"));
+    }
     if (_actionImportFull)
-        _actionImportFull->setText(tr("Import full trace"));
+    {
+        _actionImportFull->setText(tr("&Import Trace File..."));
+        _actionImportFull->setToolTip(tr("Load a saved CAN/FD trace file into the Trace view"));
+    }
 
     if (m_recentFilesMenu)
     {
@@ -1856,24 +1855,24 @@ void MainWindow::retranslateCustomUi()
 
     if (_actionRecord)
     {
-        _actionRecord->setText(tr("&Record Trace to File"));
+        _actionRecord->setText(tr("&Record Live to File"));
         _actionRecord->setIconText(tr("Record"));
-        _actionRecord->setToolTip(tr("Continuously record all traffic to a file (Ctrl+R)"));
+        _actionRecord->setToolTip(tr("Stream all traffic directly to disk without the in-memory limit (Ctrl+R)"));
     }
     if (_actionRecordOptions)
-        _actionRecordOptions->setText(tr("Recording &Options..."));
+        _actionRecordOptions->setText(tr("Recording &Settings..."));
     if (_actionOpenFolder)
         _actionOpenFolder->setText(tr("Open Recording &Folder"));
 
     if (_actionTriggerCapture)
     {
-        _actionTriggerCapture->setText(tr("&Trigger Capture (Blackbox)..."));
-        _actionTriggerCapture->setToolTip(tr("Configure pre/post-trigger blackbox slice capture"));
+        _actionTriggerCapture->setText(tr("&Trigger Capture..."));
+        _actionTriggerCapture->setToolTip(tr("Configure pre/post-trigger slice capture"));
     }
     if (_btnTriggerCapture)
     {
         _btnTriggerCapture->setText(tr("Trigger"));
-        _btnTriggerCapture->setToolTip(tr("Configure pre/post-trigger blackbox capture"));
+        _btnTriggerCapture->setToolTip(tr("Configure pre/post-trigger capture"));
     }
 
     if (_btnBannerRebind)
@@ -1954,15 +1953,15 @@ void MainWindow::exportFullTrace()
 {
     BusTrace *trace = backend().getTrace();
     if (!trace || trace->size() == 0) {
-        QMessageBox::information(this, tr("Export Full Trace"), tr("Current trace is empty."));
+        QMessageBox::information(this, tr("Export Trace Buffer"), tr("Current trace buffer is empty."));
         return;
     }
     if (trace->hasPruned()) {
         QMessageBox::warning(
             this,
-            tr("Trace Was Pruned"),
+            tr("Trace Buffer Was Pruned"),
             tr("The in-memory trace exceeded %1 frames and older frames were pruned.\n"
-               "For lossless long recordings, enable Continuous Recording (Ctrl+R) before measurement.")
+               "For lossless long recordings, enable Record Live to File (Ctrl+R) before measurement.")
                 .arg(trace->maxSize()));
     }
     saveTraceToFile();

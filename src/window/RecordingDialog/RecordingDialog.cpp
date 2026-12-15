@@ -18,6 +18,7 @@
 */
 
 #include "RecordingDialog.h"
+#include "core/ThemeManager.h"
 
 #include <algorithm>
 
@@ -38,10 +39,19 @@
 RecordingDialog::RecordingDialog(const RecordingConfig &config, QWidget *parent)
     : QDialog(parent)
 {
-    setWindowTitle(tr("Record Trace"));
+    setWindowTitle(tr("Recording Settings"));
     setMinimumWidth(480);
 
     auto *mainLayout = new QVBoxLayout(this);
+
+    auto *modeHint = new QLabel(
+        tr("Live recording streams every frame directly to disk without the in-memory Trace limit. "
+           "To save a one-time snapshot of the current buffer instead, use \"Export Trace Buffer...\"."),
+        this);
+    modeHint->setWordWrap(true);
+    modeHint->setStyleSheet(
+        QStringLiteral("QLabel { color: %1; }").arg(ThemeManager::instance().colors().inkMuted.name()));
+    mainLayout->addWidget(modeHint);
 
     // ── Output ────────────────────────────────────────────────────────────────
     auto *grpOutput = new QGroupBox(tr("Output"), this);

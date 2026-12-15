@@ -38,6 +38,7 @@ class QLineEdit;
 class QPushButton;
 class QTreeWidget;
 class QTreeWidgetItem;
+class CanExpressionHelper;
 
 namespace Ui {
 class GraphWindow;
@@ -60,6 +61,7 @@ public slots:
     void reset();
     void rewindForWindow(int windowSeconds);
     void onTraceAppended();
+    void onTraceCleared();
     void setMeasurementActive(bool active);
 
 private slots:
@@ -83,12 +85,16 @@ private:
         double lastEmit = -1.0;
     };
 
+    void decodeMessagesLocked(const QVector<BusMessage> &messages);
     void sampleBusLoad(GraphSignal *signal, BusLoadState &state, double t,
                        QMap<GraphSignal*, DecodedSignalData> &newPoints);
     void updateDecayTimer();
 
     Backend& _backend;
-    int _lastProcessedIdx;
+    uint64_t _nextSeq = 0;
+    uint64_t _traceGeneration = 0;
+    uint64_t _pendingDroppedWarn = 0;
+    QElapsedTimer _lastDropWarnTimer;
     double _globalStartTime;
     bool _measurementActive = true;
     double _traceTimeAnchor = -1.0;
@@ -146,6 +152,8 @@ private slots:
     void onCursorsToggled(bool enabled);
     void onCursorsUpdated(const QString &summary);
     void onTriggerFired(const QString &reason, double timestampSec);
+    void onAutoScrollChanged(bool active);
+    void onPanelToggleClicked(bool visible);
 
 signals:
     void activeSignalsUpdated(const QList<GraphSignal*>& activeSignals, const QMap<GraphSignal*, BusInterfaceIdList>& signalInterfaces, double globalStartTime);
@@ -160,11 +168,15 @@ private:
     QLabel *_columnLabel = nullptr;
     QWidget *_columnContainer = nullptr;
     QLabel *_cursorBarLabel = nullptr;
+    QPushButton *_panelToggleBtn = nullptr;
     Backend &_backend;
     double _sessionStartTime = -1.0;
     QList<VisualizationWidget*> _visualizations;
     VisualizationWidget* _activeVisualization;
     bool _measurementActive = true;
+    bool _autoScrollActive = true;
+    bool _splitterInitialized = false;
+    int _pendingXmlTabWidth = -1;
 
     QList<GraphSignal*> _ownedSignals;
     QList<GraphSignal*> _expressionSignals;
@@ -178,6 +190,7 @@ private:
     QLineEdit *_exprUnitEdit = nullptr;
     QLabel *_exprFormulaLabel = nullptr;
     QLineEdit *_exprFormulaEdit = nullptr;
+    CanExpressionHelper *_exprHelper = nullptr;
     QLabel *_exprNameLabel = nullptr;
     QLineEdit *_exprNameEdit = nullptr;
     QPushButton *_exprAddBtn = nullptr;
@@ -195,6 +208,8 @@ private:
     void refreshExpressionIcons();
     void addExpressionRow(GraphSignal *sig, bool checked, const QColor &explicitColor, int channelIdx);
     void updateExpressionErrorTheme();
+    void updateAutoScrollButtonStyle();
+    void applyInitialSplitterSizes(int preferredTabWidth = -1);
     void updateVisualizationActivation();
     void clearGraphData();
     void resetGraphView();

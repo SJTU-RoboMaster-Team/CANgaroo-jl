@@ -159,7 +159,7 @@ private:
     void showRecordingDialog();
     void updateRecordingStatus();
 
-    // Trigger capture (blackbox)
+    // Trigger capture
     void showTriggerCaptureDialog();
     void updateTriggerStatus();
 
@@ -235,7 +235,6 @@ private:
     void updateRecentFilesMenu();
 
     void createLanguageMenu();
-    void setupDockFloatReparent(QDockWidget *dock, QMainWindow *innerParent);
     void applyFontSize(int pointSize);
     QActionGroup *m_languageActionGroup = nullptr;
 

@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <QObject>
 #include <QMutex>
 
@@ -39,6 +40,15 @@ class CanDbSignal;
 class MeasurementSetup;
 class Backend;
 
+struct BusTraceBatch
+{
+    QVector<BusMessage> messages;
+    uint64_t nextSeq = 0;       // Cursor for the next readSince() call (last frame seq + 1)
+    uint64_t generation = 0;    // Trace generation at the time of read
+    uint64_t droppedCount = 0;  // Explicit gap count when sinceSeq < _baseSeq
+    bool reset = false;         // Explicit flag when sinceGeneration != _generation
+};
+
 class BusTrace : public QObject
 {
     Q_OBJECT
@@ -50,6 +60,8 @@ public:
     void clear();
     BusMessage getMessage(int idx);
     QVector<BusMessage> getSnapshot(int maxCount = 0);
+    [[nodiscard]] BusTraceBatch readSince(uint64_t sinceSeq, uint64_t sinceGeneration, int maxCount = 0);
+    [[nodiscard]] BusTraceBatch readRecentWindow(int windowSeconds);
     void enqueueMessage(const BusMessage &msg, bool more_to_follow=false);
     void loadMessages(const QVector<BusMessage> &msgs, bool clearFirst = true);
     void setMaxSize(int maxSize);
@@ -81,6 +93,8 @@ private:
     QVector<BusMessage> _data;
     int _dataRowsUsed;
     int _newRows;
+    uint64_t _baseSeq = 0;
+    uint64_t _generation = 0;
     int _maxSize;
     bool _isTimerRunning;
     bool _pruneWarned = false;

@@ -134,9 +134,10 @@ void ScatterVisualization::addDecodedData(const QMap<GraphSignal*, DecodedSignal
         _signalBusMap[signal] = data.interfaceId;
 
         if (_signalBuffers[signal].timestamps.size() > MAX_POINTS + 10) {
-            _signalBuffers[signal].timestamps.remove(0, 10);
-            _signalBuffers[signal].values.remove(0, 10);
-            _syncIndices[signal] = qMax(0, _syncIndices.value(signal, 0) - 10);
+            const int removeCount = static_cast<int>(_signalBuffers[signal].timestamps.size()) - MAX_POINTS;
+            _signalBuffers[signal].timestamps.remove(0, removeCount);
+            _signalBuffers[signal].values.remove(0, removeCount);
+            _syncIndices[signal] = qMax(0, _syncIndices.value(signal, 0) - removeCount);
         }
     }
 }

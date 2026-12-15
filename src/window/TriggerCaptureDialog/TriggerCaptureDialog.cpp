@@ -36,11 +36,13 @@
 #include <QSpinBox>
 #include <QStandardPaths>
 #include <QTableWidget>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 #include "core/CanExpression.h"
 #include "core/ThemeManager.h"
 #include "helpers/appfonts.h"
+#include "window/GraphWindow/CanExpressionHelper.h"
 
 namespace
 {
@@ -64,7 +66,7 @@ TriggerCaptureDialog::TriggerCaptureDialog(const TriggerCaptureConfig &config,
     : QDialog(parent)
     , _rules(config.rules)
 {
-    setWindowTitle(tr("Trigger Capture (Blackbox)"));
+    setWindowTitle(tr("Trigger Capture"));
     resize(700, 520);
 
     auto *mainLayout = new QVBoxLayout(this);
@@ -399,12 +401,27 @@ bool TriggerCaptureDialog::editRuleDialog(TriggerRule &rule)
     exprIdLayout->addWidget(exprIdEdit, 1);
     exprIdLayout->addWidget(exprExtCheck);
 
-    auto *exprEdit = new QLineEdit(rule.exprSource, &dlg);
+    auto *exprBox = new QWidget(&dlg);
+    auto *exprBoxLayout = new QVBoxLayout(exprBox);
+    exprBoxLayout->setContentsMargins(0, 0, 0, 0);
+    exprBoxLayout->setSpacing(3);
+
+    auto *exprInputRow = new QHBoxLayout();
+    exprInputRow->setContentsMargins(0, 0, 0, 0);
+    exprInputRow->setSpacing(4);
+
+    auto *exprEdit = new QLineEdit(rule.exprSource, exprBox);
     exprEdit->setFont(AppFonts::monoFont(9));
     exprEdit->setPlaceholderText(tr("e.g. f32(0) or i16be(2) * 0.1"));
     exprEdit->setToolTip(tr("Supported: u8/i8/u16/i16/u32/i32/f32/f64 (le/be, bare defaults to le),\n"
                             "b[i], bit(byte,bit), bits(start,len), sbits(start,len), dlc,\n"
                             "+ - * / % & | ^ << >>, abs/min/max/clamp/rad2deg/deg2rad"));
+    auto *exprHelper = new CanExpressionHelper(exprEdit, exprBox);
+    exprInputRow->addWidget(exprEdit, 1);
+    exprInputRow->addWidget(exprHelper->helpButton());
+
+    exprBoxLayout->addLayout(exprInputRow);
+    exprBoxLayout->addWidget(exprHelper->quickBar());
 
     // FrameMatch & Watchdog widgets
     auto *idMinEdit = new QLineEdit(QString::number(rule.idMin, 16).toUpper(), &dlg);
@@ -452,7 +469,7 @@ bool TriggerCaptureDialog::editRuleDialog(TriggerRule &rule)
     form->addRow(tr("Rule Name:"), nameEdit);
     form->addRow(tr("Trigger Kind:"), kindCombo);
     form->addRow(tr("CAN ID (hex):"), exprIdRow);
-    form->addRow(tr("Expression:"), exprEdit);
+    form->addRow(tr("Expression:"), exprBox);
     form->addRow(tr("ID Min (hex):"), idMinEdit);
     form->addRow(tr("ID Max (hex):"), idMaxEdit);
     form->addRow(tr("Byte Index (-1 off):"), byteIdxSpin);
@@ -499,7 +516,7 @@ bool TriggerCaptureDialog::editRuleDialog(TriggerRule &rule)
         const bool byteActive = isFrame && (byteIdxSpin->value() >= 0);
 
         form->setRowVisible(exprIdRow, isExpr);
-        form->setRowVisible(exprEdit, isExpr);
+        form->setRowVisible(exprBox, isExpr);
         form->setRowVisible(idMinEdit, isFrame || isWd);
         form->setRowVisible(idMaxEdit, isFrame || isWd);
         form->setRowVisible(byteIdxSpin, isFrame);
