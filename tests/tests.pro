@@ -5,6 +5,7 @@ TEMPLATE = subdirs
 SUBDIRS += \
     bus_message_signal \
     bus_message_frame \
+    bus_trace \
     can_db_signal \
     dbc_parser \
     can_db \
