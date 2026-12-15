@@ -204,7 +204,6 @@
     </property>
     <addaction name="action_TraceClear"/>
     <addaction name="separator"/>
-    <addaction name="actionSave_Trace_to_file"/>
    </widget>
    <addaction name="menuFile"/>
    <addaction name="menuMeasurement"/>
@@ -289,11 +288,6 @@
   <action name="actionAbout">
    <property name="text">
     <string>&amp;About</string>
-   </property>
-  </action>
-  <action name="actionSave_Trace_to_file">
-   <property name="text">
-    <string>&amp;Save Trace to file...</string>
    </property>
   </action>
   <action name="actionGraph_View">
