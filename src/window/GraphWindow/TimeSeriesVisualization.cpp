@@ -65,7 +65,6 @@ TimeSeriesVisualization::TimeSeriesVisualization(QWidget *parent, Backend &backe
     QValueAxis *axisX = new QValueAxis();
     axisX->setTitleText(tr("Time [s]"));
     _chart->addAxis(axisX, Qt::AlignBottom);
-    connect(axisX, &QValueAxis::rangeChanged, this, &TimeSeriesVisualization::updateYAxisRange);
     connect(axisX, &QValueAxis::rangeChanged, this, &TimeSeriesVisualization::onAxisRangeChanged);
 
     QValueAxis *axisY = new QValueAxis();
@@ -147,6 +146,7 @@ void TimeSeriesVisualization::addDecodedData(const QMap<GraphSignal*, DecodedSig
             _signalBuffers[signal].values.remove(0, 10000);
             _syncIndices[signal] = qMax(0, _syncIndices.value(signal, 0) - 10000);
         }
+        _dirty = true;
     }
 }
 
@@ -182,63 +182,158 @@ void TimeSeriesVisualization::addMessage(const BusMessage &msg)
                 _signalBuffers[signal].values.remove(0, 10000);
                 _syncIndices[signal] = qMax(0, _syncIndices.value(signal, 0) - 10000);
             }
+            _dirty = true;
         }
     }
 }
 
+namespace {
+
+constexpr int kMaxRenderedPoints = 4000;
+
+QList<QPointF> buildVisiblePoints(const VisualizationWidget::GraphSignalBuffer &buffer,
+                                  double minX, double maxX, int maxPoints)
+{
+    const auto &ts = buffer.timestamps;
+    const auto &vals = buffer.values;
+    const int n = static_cast<int>(ts.size());
+    if (n == 0) return {};
+
+    auto startIt = std::lower_bound(ts.cbegin(), ts.cend(), minX);
+    int startIdx = static_cast<int>(std::distance(ts.cbegin(), startIt));
+    if (startIdx > 0) --startIdx;
+
+    auto endIt = std::upper_bound(ts.cbegin() + startIdx, ts.cend(), maxX);
+    int endIdx = static_cast<int>(std::distance(ts.cbegin(), endIt));
+    if (endIdx < n) ++endIdx;
+
+    const int count = endIdx - startIdx;
+    if (count <= 0) return {};
+
+    QList<QPointF> pts;
+    if (count <= maxPoints) {
+        pts.reserve(count);
+        for (int i = startIdx; i < endIdx; ++i) {
+            pts.append(QPointF(ts[i], vals[i]));
+        }
+        return pts;
+    }
+
+    const int buckets = qMax(1, maxPoints / 2);
+    pts.reserve(buckets * 2);
+    for (int b = 0; b < buckets; ++b) {
+        const int bStart = startIdx + static_cast<int>((static_cast<int64_t>(b) * count) / buckets);
+        const int bEnd = startIdx + static_cast<int>((static_cast<int64_t>(b + 1) * count) / buckets);
+        if (bStart >= bEnd) continue;
+
+        int minIdx = bStart;
+        int maxIdx = bStart;
+        double minV = vals[bStart];
+        double maxV = vals[bStart];
+        for (int i = bStart + 1; i < bEnd; ++i) {
+            const double v = vals[i];
+            if (v < minV) { minV = v; minIdx = i; }
+            if (v > maxV) { maxV = v; maxIdx = i; }
+        }
+        if (minIdx == maxIdx) {
+            pts.append(QPointF(ts[minIdx], vals[minIdx]));
+        } else if (minIdx < maxIdx) {
+            pts.append(QPointF(ts[minIdx], vals[minIdx]));
+            pts.append(QPointF(ts[maxIdx], vals[maxIdx]));
+        } else {
+            pts.append(QPointF(ts[maxIdx], vals[maxIdx]));
+            pts.append(QPointF(ts[minIdx], vals[minIdx]));
+        }
+    }
+    return pts;
+}
+
+} // namespace
+
+void TimeSeriesVisualization::setAutoScroll(bool enabled)
+{
+    if (_autoScroll == enabled) return;
+    _autoScroll = enabled;
+    emit autoScrollChanged(_autoScroll);
+}
+
+void TimeSeriesVisualization::rebuildSeriesForVisibleRange(double minX, double maxX)
+{
+    bool anyDecimated = false;
+    for (auto it = _seriesMap.begin(); it != _seriesMap.end(); ++it) {
+        GraphSignal *sig = it.key();
+        QLineSeries *series = it.value();
+        const auto &buffer = _signalBuffers[sig];
+        const QList<QPointF> pts = buildVisiblePoints(buffer, minX, maxX, kMaxRenderedPoints);
+        if (pts.size() < buffer.timestamps.size()) {
+            anyDecimated = true;
+        }
+        series->replace(pts);
+        _syncIndices[sig] = buffer.timestamps.size();
+    }
+    _seriesDecimated = anyDecimated;
+}
+
 void TimeSeriesVisualization::onActivated()
 {
-    // Find latest timestamp across all signal buffers for scrolling
-    double latestT = 0;
-    for (const auto &buffer : _signalBuffers.values()) {
+    if (!_dirty) return;
+    _dirty = false;
+
+    double latestT = 0.0;
+    for (const auto &buffer : _signalBuffers) {
         if (!buffer.timestamps.isEmpty()) {
             latestT = qMax(latestT, buffer.timestamps.last());
         }
     }
 
-    // Synchronize series with buffers (Batch Update)
+    QValueAxis *axisX = _chart->axes(Qt::Horizontal).isEmpty()
+                            ? nullptr
+                            : qobject_cast<QValueAxis*>(_chart->axes(Qt::Horizontal).first());
+
+    if (_autoScroll && axisX) {
+        _isUpdatingRange = true;
+        if (_windowDuration > 0) {
+            const double windowSize = static_cast<double>(_windowDuration);
+            if (latestT > windowSize) {
+                axisX->setRange(latestT - windowSize, latestT);
+            } else {
+                axisX->setRange(0.0, windowSize);
+            }
+        } else {
+            axisX->setRange(0.0, qMax(10.0, latestT));
+        }
+        _isUpdatingRange = false;
+    }
+
+    const double visMinX = axisX ? axisX->min() : 0.0;
+    const double visMaxX = axisX ? axisX->max() : qMax(10.0, latestT);
+
     for (auto it = _seriesMap.begin(); it != _seriesMap.end(); ++it) {
         GraphSignal *sig = it.key();
         QLineSeries *series = it.value();
         const auto &buffer = _signalBuffers[sig];
-        int syncIdx = _syncIndices.value(sig, 0);
+        const int syncIdx = _syncIndices.value(sig, 0);
+        const int pending = static_cast<int>(buffer.timestamps.size()) - syncIdx;
 
-        if (syncIdx < buffer.timestamps.size()) {
+        if (_seriesDecimated || (series->count() + pending) > kMaxRenderedPoints) {
+            const QList<QPointF> pts = buildVisiblePoints(buffer, visMinX, visMaxX, kMaxRenderedPoints);
+            series->replace(pts);
+            _syncIndices[sig] = buffer.timestamps.size();
+            _seriesDecimated = (pts.size() < buffer.timestamps.size());
+        } else if (pending > 0) {
             QList<QPointF> points;
-            points.reserve(buffer.timestamps.size() - syncIdx);
+            points.reserve(pending);
             for (int i = syncIdx; i < buffer.timestamps.size(); ++i) {
                 points.append(QPointF(buffer.timestamps[i], buffer.values[i]));
             }
             series->append(points);
             _syncIndices[sig] = buffer.timestamps.size();
         }
-
-        // Keep series size in sync with buffer block pruning
-        if (series->count() > 200000) {
-            series->removePoints(0, series->count() - 190000);
-        }
     }
-    
-    if (!_autoScroll || _chart->axes(Qt::Horizontal).isEmpty()) return;
-    
-    double t = latestT;
 
-    _isUpdatingRange = true;
-    QAbstractAxis *axisX = _chart->axes(Qt::Horizontal).first();
-    if (_windowDuration > 0) {
-        double windowSize = (double)_windowDuration;
-        if (t > windowSize) {
-            axisX->setRange(t - windowSize, t);
-        } else {
-            axisX->setRange(0, windowSize);
-        }
-    } else {
-        // "All" Mode: Show from 0 to current timestamp
-        axisX->setRange(0, qMax(10.0, t));
+    if (_autoScroll && axisX) {
+        updateYAxisRange();
     }
-    _isUpdatingRange = false;
-
-    updateYAxisRange();
     updateOverlayLines();
 }
 
@@ -316,14 +411,18 @@ void TimeSeriesVisualization::clear()
         *it = 0;
     }
     _startTime = -1;
+    _dirty = false;
+    _seriesDecimated = false;
 
+    _isUpdatingRange = true;
     if (!_chart->axes(Qt::Horizontal).isEmpty()) {
         _chart->axes(Qt::Horizontal).first()->setRange(0, 5); // Fallback range
     }
     if (!_chart->axes(Qt::Vertical).isEmpty()) {
         _chart->axes(Qt::Vertical).first()->setRange(-10, 10);
     }
-    _autoScroll = true;
+    _isUpdatingRange = false;
+    setAutoScroll(true);
     clearCursors();
     for (auto &tm : _triggerMarkers) {
         delete tm.line;
@@ -347,14 +446,18 @@ void TimeSeriesVisualization::clearSignals()
     _signalBuffers.clear();
     _syncIndices.clear();
     _startTime = -1;
+    _dirty = false;
+    _seriesDecimated = false;
 
+    _isUpdatingRange = true;
     if (!_chart->axes(Qt::Horizontal).isEmpty()) {
         _chart->axes(Qt::Horizontal).first()->setRange(0, 5);
     }
     if (!_chart->axes(Qt::Vertical).isEmpty()) {
         _chart->axes(Qt::Vertical).first()->setRange(-10, 10);
     }
-    _autoScroll = true;
+    _isUpdatingRange = false;
+    setAutoScroll(true);
     clearCursors();
     for (auto &tm : _triggerMarkers) {
         delete tm.line;
@@ -364,7 +467,7 @@ void TimeSeriesVisualization::clearSignals()
 
 void TimeSeriesVisualization::wheelEvent(QWheelEvent *event)
 {
-    _autoScroll = false;
+    setAutoScroll(false);
     
     QValueAxis *axisX = qobject_cast<QValueAxis*>(_chart->axes(Qt::Horizontal).first());
     if (axisX) {
@@ -374,9 +477,14 @@ void TimeSeriesVisualization::wheelEvent(QWheelEvent *event)
         double factor = (event->angleDelta().y() > 0) ? 0.8 : 1.2;
         
         double newRange = (max - min) * factor;
+        const double newMin = center - newRange * 0.5;
+        const double newMax = center + newRange * 0.5;
         _isUpdatingRange = true;
-        axisX->setRange(center - newRange * 0.5, center + newRange * 0.5);
+        axisX->setRange(newMin, newMax);
         _isUpdatingRange = false;
+        if (_seriesDecimated) {
+            rebuildSeriesForVisibleRange(newMin, newMax);
+        }
     }
     
     updateYAxisRange();
@@ -388,6 +496,44 @@ bool TimeSeriesVisualization::eventFilter(QObject *watched, QEvent *event)
     if (watched == _chartView || watched == _chartView->viewport()) {
         if (event->type() == QEvent::MouseMove) {
             emit mouseMoved(static_cast<QMouseEvent*>(event));
+        } else if (!_cursorsEnabled && watched == _chartView->viewport()) {
+            if (event->type() == QEvent::MouseButtonPress) {
+                auto *me = static_cast<QMouseEvent*>(event);
+                if (me->button() == Qt::LeftButton && !_chart->axes(Qt::Horizontal).isEmpty()) {
+                    auto *axisX = qobject_cast<QValueAxis*>(_chart->axes(Qt::Horizontal).first());
+                    if (axisX) {
+                        _rubberBandDragging = true;
+                        _rubberBandPressPos = me->pos();
+                        _rubberBandSavedMin = axisX->min();
+                        _rubberBandSavedMax = axisX->max();
+                        _rubberBandSavedAutoScroll = _autoScroll;
+                    }
+                }
+            } else if (event->type() == QEvent::MouseButtonRelease && _rubberBandDragging) {
+                auto *me = static_cast<QMouseEvent*>(event);
+                if (me->button() == Qt::LeftButton) {
+                    _rubberBandDragging = false;
+                    if (qAbs(me->pos().x() - _rubberBandPressPos.x()) < 5) {
+                        const double savedMin = _rubberBandSavedMin;
+                        const double savedMax = _rubberBandSavedMax;
+                        const bool savedAuto = _rubberBandSavedAutoScroll;
+                        QTimer::singleShot(0, this, [this, savedMin, savedMax, savedAuto]() {
+                            if (_chart->axes(Qt::Horizontal).isEmpty()) return;
+                            auto *axisX = qobject_cast<QValueAxis*>(_chart->axes(Qt::Horizontal).first());
+                            if (!axisX) return;
+                            _isUpdatingRange = true;
+                            axisX->setRange(savedMin, savedMax);
+                            _isUpdatingRange = false;
+                            setAutoScroll(savedAuto);
+                            if (_seriesDecimated) {
+                                rebuildSeriesForVisibleRange(savedMin, savedMax);
+                            }
+                            updateYAxisRange();
+                            updateOverlayLines();
+                        });
+                    }
+                }
+            }
         } else if (_cursorsEnabled && event->type() == QEvent::MouseButtonPress) {
             auto *me = static_cast<QMouseEvent*>(event);
             const QPointF scenePos = _chartView->mapToScene(me->pos());
@@ -417,46 +563,58 @@ bool TimeSeriesVisualization::eventFilter(QObject *watched, QEvent *event)
 
 void TimeSeriesVisualization::zoomIn()
 {
-    _autoScroll = false;
+    setAutoScroll(false);
     QValueAxis *axisX = qobject_cast<QValueAxis*>(_chart->axes(Qt::Horizontal).first());
     if (axisX) {
         double min = axisX->min();
         double max = axisX->max();
         double newRange = (max - min) * 0.8;
         double center = min + (max - min) * 0.5;
+        const double newMin = center - newRange * 0.5;
+        const double newMax = center + newRange * 0.5;
         _isUpdatingRange = true;
-        axisX->setRange(center - newRange * 0.5, center + newRange * 0.5);
+        axisX->setRange(newMin, newMax);
         _isUpdatingRange = false;
+        if (_seriesDecimated) {
+            rebuildSeriesForVisibleRange(newMin, newMax);
+        }
     }
     updateYAxisRange();
 }
 
 void TimeSeriesVisualization::zoomOut()
 {
-    _autoScroll = false;
+    setAutoScroll(false);
     QValueAxis *axisX = qobject_cast<QValueAxis*>(_chart->axes(Qt::Horizontal).first());
     if (axisX) {
         double min = axisX->min();
         double max = axisX->max();
         double newRange = (max - min) * 1.2;
         double center = min + (max - min) * 0.5;
+        const double newMin = center - newRange * 0.5;
+        const double newMax = center + newRange * 0.5;
         _isUpdatingRange = true;
-        axisX->setRange(center - newRange * 0.5, center + newRange * 0.5);
+        axisX->setRange(newMin, newMax);
         _isUpdatingRange = false;
+        if (_seriesDecimated) {
+            rebuildSeriesForVisibleRange(newMin, newMax);
+        }
     }
     updateYAxisRange();
 }
 
 void TimeSeriesVisualization::resetZoom()
 {
-    _autoScroll = true;
+    setAutoScroll(true);
+    _dirty = true;
     onActivated();
 }
 
 void TimeSeriesVisualization::setWindowDuration(int seconds)
 {
     _windowDuration = seconds;
-    _autoScroll = true;
+    setAutoScroll(true);
+    _dirty = true;
 }
 
 void TimeSeriesVisualization::addSignal(GraphSignal *signal, const BusInterfaceIdList &interfaces)
@@ -486,15 +644,18 @@ void TimeSeriesVisualization::addSignal(GraphSignal *signal, const BusInterfaceI
     _tracers[signal] = tracer;
 
     // Fix visibility bug: Force auto-scroll so the axis immediately tracks to the new live data point
-    _autoScroll = true;
+    setAutoScroll(true);
+    _dirty = true;
 }
 
 void TimeSeriesVisualization::onAxisRangeChanged(qreal min, qreal max)
 {
-    Q_UNUSED(min);
-    Q_UNUSED(max);
     if (!_isUpdatingRange) {
-        _autoScroll = false;
+        setAutoScroll(false);
+        if (_seriesDecimated) {
+            rebuildSeriesForVisibleRange(min, max);
+        }
+        updateYAxisRange();
     }
     updateOverlayLines();
 }

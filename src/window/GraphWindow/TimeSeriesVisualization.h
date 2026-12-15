@@ -72,10 +72,12 @@ void applyTheme(ThemeManager::Theme theme) override;
     void setCursorsEnabled(bool enabled);
     void clearCursors();
     void addTriggerMarker(double relSec, const QString &label);
+    bool isAutoScrollEnabled() const { return _autoScroll; }
 
 signals:
     void mouseMoved(QMouseEvent *event);
     void cursorsUpdated(const QString &summary);
+    void autoScrollChanged(bool enabled);
 
 protected:
 void wheelEvent(QWheelEvent *event) override;
@@ -89,7 +91,16 @@ private:
     int _windowDuration; // in seconds, 0 = all
     bool _autoScroll;
     bool _isUpdatingRange;
+    bool _dirty = false;
+    bool _seriesDecimated = false;
+    bool _rubberBandDragging = false;
+    QPoint _rubberBandPressPos;
+    double _rubberBandSavedMin = 0.0;
+    double _rubberBandSavedMax = 0.0;
+    bool _rubberBandSavedAutoScroll = true;
 
+    void setAutoScroll(bool enabled);
+    void rebuildSeriesForVisibleRange(double minX, double maxX);
     void updateYAxisRange();
     void updateOverlayLines();
     void emitCursorSummary();

@@ -36,17 +36,20 @@
 #include <QShortcut>
 #include <QThread>
 #include <QTimer>
+#include <QToolButton>
 #include <QTreeWidget>
 #include <QSettings>
 #include <QShowEvent>
 #include <QCloseEvent>
 #include <QTreeWidgetItemIterator>
 #include <QtCharts/QLegendMarker>
+#include <limits>
 #include <utility>
 
 #include "core/Backend.h"
 #include "core/BusTrace.h"
 #include "core/BusMessage.h"
+#include "core/Log.h"
 #include "core/MeasurementSetup.h"
 #include "core/MeasurementNetwork.h"
 #include "core/MeasurementInterface.h"
@@ -59,9 +62,10 @@
 #include "ScatterVisualization.h"
 #include "TextVisualization.h"
 #include "GaugeVisualization.h"
+#include "CanExpressionHelper.h"
 
 SignalDecoderWorker::SignalDecoderWorker(Backend& backend, QObject* parent)
-    : QObject(parent), _backend(backend), _lastProcessedIdx(0), _globalStartTime(-1.0)
+    : QObject(parent), _backend(backend), _globalStartTime(-1.0)
 {
     qRegisterMetaType<QMap<GraphSignal*, DecodedSignalData>>("QMap<GraphSignal*,DecodedSignalData>");
     qRegisterMetaType<QList<GraphSignal*>>("QList<GraphSignal*>");
@@ -90,44 +94,30 @@ void SignalDecoderWorker::clearActiveSignals()
 void SignalDecoderWorker::reset()
 {
     QMutexLocker locker(&_mutex);
-    _lastProcessedIdx = _backend.getTrace()->size();
+    BusTrace *trace = _backend.getTrace();
+    BusTraceBatch tail = trace->readSince(std::numeric_limits<uint64_t>::max(), _traceGeneration, 1);
+    if (tail.reset) {
+        tail = trace->readSince(std::numeric_limits<uint64_t>::max(), tail.generation, 1);
+    }
+    _nextSeq = tail.nextSeq;
+    _traceGeneration = tail.generation;
     _globalStartTime = -1.0;
     _busLoadStates.clear();
     _traceTimeAnchor = -1.0;
+    _pendingDroppedWarn = 0;
 }
 
 void SignalDecoderWorker::rewindForWindow(int windowSeconds)
 {
     QMutexLocker locker(&_mutex);
-    const int size = static_cast<int>(_backend.getTrace()->size());
-    if (size == 0)
-    {
-        _lastProcessedIdx = 0;
-        _globalStartTime = -1.0;
-        return;
-    }
-
-    if (windowSeconds <= 0)
-    {
-        _lastProcessedIdx = 0;
-    }
-    else
-    {
-        double latestTs = _backend.getTrace()->getMessage(size - 1).getFloatTimestamp();
-        double cutoff = latestTs - static_cast<double>(windowSeconds);
-
-        int lo = 0, hi = size - 1;
-        while (lo < hi)
-        {
-            int mid = (lo + hi) / 2;
-            if (_backend.getTrace()->getMessage(mid).getFloatTimestamp() < cutoff)
-                lo = mid + 1;
-            else
-                hi = mid;
-        }
-        _lastProcessedIdx = lo;
-    }
+    const BusTraceBatch batch = _backend.getTrace()->readRecentWindow(windowSeconds);
+    _nextSeq = batch.nextSeq;
+    _traceGeneration = batch.generation;
     _globalStartTime = -1.0;
+    _busLoadStates.clear();
+    _traceTimeAnchor = -1.0;
+    _pendingDroppedWarn = 0;
+    decodeMessagesLocked(batch.messages);
 }
 
 namespace {
@@ -156,36 +146,66 @@ static uint32_t computeFrameBits(const BusMessage &msg)
 void SignalDecoderWorker::onTraceAppended()
 {
     QMutexLocker locker(&_mutex);
-
-    int currentSize = _backend.getTrace()->size();
-    if (_lastProcessedIdx >= currentSize) return;
-
-    if (_globalStartTime < 0) {
-        if (currentSize > _lastProcessedIdx) {
-            _globalStartTime = _backend.getTrace()->getMessage(_lastProcessedIdx).getFloatTimestamp();
-        } else {
-            _lastProcessedIdx = currentSize;
-            return;
+    constexpr int kMaxBatchMessages = 8192;
+    for (;;) {
+        const BusTraceBatch batch = _backend.getTrace()->readSince(_nextSeq, _traceGeneration, kMaxBatchMessages);
+        if (batch.reset) {
+            _traceGeneration = batch.generation;
+            _globalStartTime = -1.0;
+            _busLoadStates.clear();
+            _traceTimeAnchor = -1.0;
+            _pendingDroppedWarn = 0;
+        }
+        if (batch.droppedCount > 0) {
+            _pendingDroppedWarn += batch.droppedCount;
+            if (!_lastDropWarnTimer.isValid() || _lastDropWarnTimer.elapsed() >= 5000) {
+                log_warning(tr("Graph decoder lagged behind trace pruning and skipped %1 frame(s).")
+                                .arg(_pendingDroppedWarn));
+                _pendingDroppedWarn = 0;
+                _lastDropWarnTimer.restart();
+            }
+        }
+        _nextSeq = batch.nextSeq;
+        if (batch.messages.isEmpty()) {
+            break;
+        }
+        decodeMessagesLocked(batch.messages);
+        if (batch.messages.size() < kMaxBatchMessages) {
+            break;
         }
     }
+}
 
-    if (_activeSignals.isEmpty()) {
-        _lastProcessedIdx = currentSize;
+void SignalDecoderWorker::onTraceCleared()
+{
+    QMutexLocker locker(&_mutex);
+    _globalStartTime = -1.0;
+    _busLoadStates.clear();
+    _traceTimeAnchor = -1.0;
+    _pendingDroppedWarn = 0;
+}
+
+void SignalDecoderWorker::decodeMessagesLocked(const QVector<BusMessage> &messages)
+{
+    if (_activeSignals.isEmpty() || messages.isEmpty()) {
         return;
+    }
+
+    if (_globalStartTime < 0.0) {
+        _globalStartTime = messages.first().getFloatTimestamp();
     }
 
     QMap<GraphSignal*, DecodedSignalData> newPoints;
     double batchEndTime = -1.0;
 
-    for (int i = _lastProcessedIdx; i < currentSize; ++i) {
-        BusMessage msg = _backend.getTrace()->getMessage(i);
-        BusInterfaceId msgIfId = msg.getInterfaceId();
-        double t = msg.getFloatTimestamp() - _globalStartTime;
+    for (const BusMessage &msg : messages) {
+        const BusInterfaceId msgIfId = msg.getInterfaceId();
+        const double t = msg.getFloatTimestamp() - _globalStartTime;
         batchEndTime = t;
 
         for (GraphSignal* signal : _activeSignals) {
             if (signal->isBusLoad()) {
-                if (msg.getInterfaceId() != signal->busLoadInterfaceId()) continue;
+                if (msgIfId != signal->busLoadInterfaceId()) continue;
 
                 auto &state = _busLoadStates[signal];
                 state.window.append({t, computeFrameBits(msg)});
@@ -210,8 +230,6 @@ void SignalDecoderWorker::onTraceAppended()
             }
         }
     }
-
-    _lastProcessedIdx = currentSize;
 
     if (batchEndTime >= 0.0) {
         // A channel that went quiet gets no frames of its own, so age every
@@ -325,8 +343,13 @@ GraphWindow::GraphWindow(QWidget *parent, Backend &backend) :
     ui->setupUi(this);
     ui->durationSelector->setCurrentIndex(1); // Default to 1 min
 
-    // Fix UI Scale Issues
-    ui->signalTree->setColumnWidth(0, 280);
+    // Keep the chart pane dominant and prevent the right configuration panel
+    // from crushing the graph in new windows or narrow docks.
+    ui->verticalMainSplitter->setStretchFactor(0, 1);
+    ui->verticalMainSplitter->setStretchFactor(1, 0);
+    ui->graphSplitter->setMinimumWidth(220);
+    ui->tabWidget->setMinimumWidth(220);
+    ui->signalTree->setColumnWidth(0, 180);
 
     setupVisualizations();
 
@@ -337,6 +360,7 @@ GraphWindow::GraphWindow(QWidget *parent, Backend &backend) :
                 refreshSignalTreeIcons();
                 refreshExpressionIcons();
                 updateExpressionErrorTheme();
+                updateAutoScrollButtonStyle();
                 applyThemeSignalColors();
             });
 
@@ -371,6 +395,13 @@ GraphWindow::GraphWindow(QWidget *parent, Backend &backend) :
     connect(this, &GraphWindow::requestDecoderRewindForWindow, _decoderWorker, &SignalDecoderWorker::rewindForWindow);
     connect(this, &GraphWindow::measurementActiveChanged, _decoderWorker, &SignalDecoderWorker::setMeasurementActive);
     connect(_backend.getTrace(), &BusTrace::afterAppend, _decoderWorker, &SignalDecoderWorker::onTraceAppended);
+    connect(_backend.getTrace(), &BusTrace::afterClear, _decoderWorker, &SignalDecoderWorker::onTraceCleared);
+    connect(_backend.getTrace(), &BusTrace::afterClear, this, [this]() {
+        _sessionStartTime = -1.0;
+        for (auto v : _visualizations) {
+            if (v) v->clear();
+        }
+    });
     connect(_decoderWorker, &SignalDecoderWorker::dataDecoded, this, &GraphWindow::onDecodedDataReady);
 
     connect(&_backend, &Backend::beginMeasurement, this, &GraphWindow::onResumeMeasurement);
@@ -398,6 +429,13 @@ GraphWindow::GraphWindow(QWidget *parent, Backend &backend) :
     ui->toolbarLayout->addStretch(1);
     ui->toolbarLayout->addWidget(_columnContainer);
 
+    _panelToggleBtn = new QPushButton(tr("Panel"), this);
+    _panelToggleBtn->setCheckable(true);
+    _panelToggleBtn->setChecked(true);
+    _panelToggleBtn->setToolTip(tr("Show or hide the Signals / Expressions side panel"));
+    connect(_panelToggleBtn, &QPushButton::toggled, this, &GraphWindow::onPanelToggleClicked);
+    ui->toolbarLayout->addWidget(_panelToggleBtn);
+
     _columnContainer->hide();
 
     connect(ui->signalSearchEdit, &QLineEdit::textChanged, this, &GraphWindow::onSearchTextChanged);
@@ -423,22 +461,51 @@ GraphWindow::~GraphWindow()
     delete ui;
 }
 
+void GraphWindow::applyInitialSplitterSizes(int preferredTabWidth)
+{
+    if (!ui->tabWidget->isVisible()) return;
+    const int total = ui->verticalMainSplitter->width();
+    if (total <= 0) return;
+
+    int tabWidth = preferredTabWidth;
+    if (tabWidth <= 0) {
+        QSettings settings;
+        tabWidth = settings.value("GraphWindow/tabWidgetWidth", -1).toInt();
+    }
+
+    const int minTab = (total < 560) ? 180 : 220;
+    const int maxTab = (total < 560)
+                           ? std::max(minTab, static_cast<int>(total * 0.38))
+                           : std::max(minTab, std::min(380, static_cast<int>(total * 0.38)));
+    if (tabWidth <= 0) {
+        tabWidth = std::clamp(static_cast<int>(total * 0.28), minTab, std::min(340, maxTab));
+    } else {
+        tabWidth = std::clamp(tabWidth, minTab, maxTab);
+    }
+
+    const int graphWidth = std::max(1, total - tabWidth);
+    ui->verticalMainSplitter->setSizes({graphWidth, tabWidth});
+    _splitterInitialized = true;
+}
+
 void GraphWindow::showEvent(QShowEvent *event)
 {
     ConfigurableWidget::showEvent(event);
-    QSettings settings;
-    const int tabWidth = settings.value("GraphWindow/tabWidgetWidth", -1).toInt();
-    if (tabWidth > 0)
-    {
-        const int total = ui->verticalMainSplitter->width();
-        ui->verticalMainSplitter->setSizes({total - tabWidth, tabWidth});
+    if (!_splitterInitialized) {
+        const int xmlWidth = _pendingXmlTabWidth;
+        _pendingXmlTabWidth = -1;
+        QTimer::singleShot(0, this, [this, xmlWidth]() {
+            applyInitialSplitterSizes(xmlWidth);
+        });
     }
 }
 
 void GraphWindow::closeEvent(QCloseEvent *event)
 {
-    QSettings settings;
-    settings.setValue("GraphWindow/tabWidgetWidth", ui->tabWidget->width());
+    if (ui->tabWidget->isVisible() && ui->verticalMainSplitter->width() >= 600) {
+        QSettings settings;
+        settings.setValue("GraphWindow/tabWidgetWidth", ui->tabWidget->width());
+    }
     ConfigurableWidget::closeEvent(event);
 }
 
@@ -448,6 +515,11 @@ void GraphWindow::retranslateUi()
     if (_columnLabel) {
         _columnLabel->setText(tr("Columns:"));
     }
+    if (_panelToggleBtn) {
+        _panelToggleBtn->setText(tr("Panel"));
+        _panelToggleBtn->setToolTip(tr("Show or hide the Signals / Expressions side panel"));
+    }
+    updateAutoScrollButtonStyle();
     const QStringList names = {
         tr("Graph (Time-series)"),
         tr("Scatter Chart"),
@@ -477,7 +549,7 @@ void GraphWindow::retranslateUi()
         _exprExtCheck->setText(tr("EFF"));
         _exprExtCheck->setToolTip(tr("Extended 29-bit CAN ID"));
         _exprUnitLabel->setText(tr("Unit:"));
-        _exprUnitEdit->setPlaceholderText(tr("rpm / deg"));
+        _exprUnitEdit->setPlaceholderText(tr("rpm"));
         _exprFormulaLabel->setText(tr("Expr:"));
         _exprFormulaEdit->setPlaceholderText(tr("e.g. f32(0) or i16be(2) * 0.1"));
         _exprFormulaEdit->setToolTip(tr("Supported: u8/i8/u16/i16/u32/i32/f32/f64 (le/be, bare defaults to le),\n"
@@ -485,6 +557,7 @@ void GraphWindow::retranslateUi()
                                         "+ - * / % & | ^ << >>, abs/min/max/clamp/rad2deg/deg2rad"));
         _exprNameLabel->setText(tr("Name:"));
         _exprNameEdit->setPlaceholderText(tr("Optional display name"));
+        if (_exprHelper) _exprHelper->retranslateUi();
         _exprAddBtn->setText(_editingExprSignal ? tr("Update") : tr("Add"));
         _exprCancelBtn->setText(tr("Cancel"));
         _exprEditBtn->setText(tr("Edit"));
@@ -510,6 +583,7 @@ void GraphWindow::setupVisualizations()
         if (auto tsv = qobject_cast<TimeSeriesVisualization*>(_visualizations[i])) {
             connect(tsv, &TimeSeriesVisualization::mouseMoved, this, &GraphWindow::onMouseMove);
             connect(tsv, &TimeSeriesVisualization::cursorsUpdated, this, &GraphWindow::onCursorsUpdated);
+            connect(tsv, &TimeSeriesVisualization::autoScrollChanged, this, &GraphWindow::onAutoScrollChanged);
             connectLegendMarkers(tsv);
         } else if (auto sv = qobject_cast<ScatterVisualization*>(_visualizations[i])) {
             connect(sv, &ScatterVisualization::mouseMoved, this, &GraphWindow::onMouseMove);
@@ -908,11 +982,12 @@ bool GraphWindow::loadXML(Backend &backend, QDomElement &el)
     const int tabWidth = el.attribute("tabWidgetWidth", "-1").toInt();
     if (tabWidth > 0)
     {
-        QTimer::singleShot(0, this, [this, tabWidth]()
-        {
-            const int total = ui->verticalMainSplitter->width();
-            ui->verticalMainSplitter->setSizes({total - tabWidth, tabWidth});
-        });
+        _pendingXmlTabWidth = tabWidth;
+        if (isVisible()) {
+            QTimer::singleShot(0, this, [this, tabWidth]() {
+                applyInitialSplitterSizes(tabWidth);
+            });
+        }
     }
     const int duration = el.attribute("duration", "1").toInt();
     ui->durationSelector->setCurrentIndex(duration);
@@ -1055,6 +1130,40 @@ void GraphWindow::onTriggerFired(const QString &reason, double timestampSec)
         if (auto *tsv = qobject_cast<TimeSeriesVisualization*>(v)) {
             tsv->addTriggerMarker(relSec, reason);
         }
+    }
+}
+
+void GraphWindow::onAutoScrollChanged(bool active)
+{
+    _autoScrollActive = active;
+    updateAutoScrollButtonStyle();
+}
+
+void GraphWindow::updateAutoScrollButtonStyle()
+{
+    if (!ui || !ui->resetZoomButton) return;
+    if (_autoScrollActive) {
+        ui->resetZoomButton->setText(tr("Reset Zoom"));
+        ui->resetZoomButton->setToolTip(tr("Reset zoom and re-enable auto scroll"));
+        ui->resetZoomButton->setStyleSheet(QString());
+    } else {
+        const ThemeColors &tc = ThemeManager::instance().colors();
+        ui->resetZoomButton->setText(tr("Resume Follow"));
+        ui->resetZoomButton->setToolTip(tr("Auto-scroll is paused (zoomed/scrolled). Click to reset zoom and resume live follow."));
+        ui->resetZoomButton->setStyleSheet(
+            QStringLiteral("QPushButton { background-color: %1; color: %2; border: 1px solid %3; font-weight: 600; }"
+                           "QPushButton:hover { background-color: %4; }")
+                .arg(tc.accent.name(), tc.onAccent.name(), tc.accent.name(), tc.accentHover.name()));
+    }
+}
+
+void GraphWindow::onPanelToggleClicked(bool visible)
+{
+    ui->tabWidget->setVisible(visible);
+    if (visible) {
+        QTimer::singleShot(0, this, [this]() {
+            applyInitialSplitterSizes();
+        });
     }
 }
 
@@ -1447,7 +1556,8 @@ void GraphWindow::setupExpressionsTab()
     _exprIdLabel = new QLabel(tr("CAN ID:"), _exprTab);
     _exprIdEdit = new QLineEdit(_exprTab);
     _exprIdEdit->setPlaceholderText(QStringLiteral("0x201"));
-    _exprIdEdit->setMaximumWidth(90);
+    _exprIdEdit->setMaximumWidth(68);
+    _exprIdEdit->setMinimumWidth(48);
     _exprIdEdit->setFont(AppFonts::monoFont(9));
 
     _exprExtCheck = new QCheckBox(tr("EFF"), _exprTab);
@@ -1455,11 +1565,12 @@ void GraphWindow::setupExpressionsTab()
 
     _exprUnitLabel = new QLabel(tr("Unit:"), _exprTab);
     _exprUnitEdit = new QLineEdit(_exprTab);
-    _exprUnitEdit->setPlaceholderText(tr("rpm / deg"));
+    _exprUnitEdit->setMinimumWidth(44);
+    _exprUnitEdit->setPlaceholderText(tr("rpm"));
 
     auto *row0 = new QHBoxLayout();
     row0->setContentsMargins(0, 0, 0, 0);
-    row0->setSpacing(6);
+    row0->setSpacing(4);
     row0->addWidget(_exprIdEdit);
     row0->addWidget(_exprExtCheck);
     row0->addWidget(_exprUnitLabel);
@@ -1470,16 +1581,27 @@ void GraphWindow::setupExpressionsTab()
 
     _exprFormulaLabel = new QLabel(tr("Expr:"), _exprTab);
     _exprFormulaEdit = new QLineEdit(_exprTab);
+    _exprFormulaEdit->setMinimumWidth(80);
     _exprFormulaEdit->setFont(AppFonts::monoFont(9));
     _exprFormulaEdit->setPlaceholderText(tr("e.g. f32(0) or i16be(2) * 0.1"));
     _exprFormulaEdit->setToolTip(tr("Supported: u8/i8/u16/i16/u32/i32/f32/f64 (le/be, bare defaults to le),\n"
                                     "b[i], bit(byte,bit), bits(start,len), sbits(start,len), dlc,\n"
                                     "+ - * / % & | ^ << >>, abs/min/max/clamp/rad2deg/deg2rad"));
+    _exprHelper = new CanExpressionHelper(_exprFormulaEdit, _exprTab);
+
+    auto *row1 = new QHBoxLayout();
+    row1->setContentsMargins(0, 0, 0, 0);
+    row1->setSpacing(4);
+    row1->addWidget(_exprFormulaEdit, 1);
+    row1->addWidget(_exprHelper->helpButton());
+
     form->addWidget(_exprFormulaLabel, 1, 0);
-    form->addWidget(_exprFormulaEdit, 1, 1);
+    form->addLayout(row1, 1, 1);
+    form->addWidget(_exprHelper->quickBar(), 2, 0, 1, 2);
 
     _exprNameLabel = new QLabel(tr("Name:"), _exprTab);
     _exprNameEdit = new QLineEdit(_exprTab);
+    _exprNameEdit->setMinimumWidth(60);
     _exprNameEdit->setPlaceholderText(tr("Optional display name"));
     _exprAddBtn = new QPushButton(tr("Add"), _exprTab);
     _exprCancelBtn = new QPushButton(tr("Cancel"), _exprTab);
@@ -1487,13 +1609,13 @@ void GraphWindow::setupExpressionsTab()
 
     auto *row2 = new QHBoxLayout();
     row2->setContentsMargins(0, 0, 0, 0);
-    row2->setSpacing(6);
+    row2->setSpacing(4);
     row2->addWidget(_exprNameEdit, 1);
     row2->addWidget(_exprAddBtn);
     row2->addWidget(_exprCancelBtn);
 
-    form->addWidget(_exprNameLabel, 2, 0);
-    form->addLayout(row2, 2, 1);
+    form->addWidget(_exprNameLabel, 3, 0);
+    form->addLayout(row2, 3, 1);
 
     rootLayout->addLayout(form);
 
@@ -1836,11 +1958,14 @@ void GraphWindow::rebuildActiveSignals(bool rewindWindow)
 
     if (rewindWindow)
     {
-        int windowSeconds = _activeVisualization ? _activeVisualization->getWindowDuration() : 0;
         _sessionStartTime = -1.0;
-        emit requestDecoderRewindForWindow(windowSeconds);
     }
     notifyWorkerActiveSignals();
+    if (rewindWindow)
+    {
+        int windowSeconds = _activeVisualization ? _activeVisualization->getWindowDuration() : 0;
+        emit requestDecoderRewindForWindow(windowSeconds);
+    }
 }
 
 void GraphWindow::updateExpressionLiveValues(const QMap<GraphSignal*, DecodedSignalData> &newPoints)
