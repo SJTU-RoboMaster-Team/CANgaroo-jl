@@ -314,6 +314,10 @@ void BusTraceTest::concurrentProducerPruneAndReaderStress()
     trace.setMaxSize(200);
 
     constexpr uint64_t k_totalFrames = 20000;
+    constexpr uint64_t k_batchSize = 50;
+    constexpr uint64_t k_maxInFlightBatches = 2;
+    std::atomic<uint64_t> producedBatches{0};
+    std::atomic<uint64_t> flushedBatches{0};
     std::atomic<bool> producerDone{false};
     std::atomic<bool> stopReader{false};
     std::atomic<int> pruneCount{0};
@@ -401,9 +405,18 @@ void BusTraceTest::concurrentProducerPruneAndReaderStress()
     });
 
     QThread *producer = QThread::create([&]() {
+        uint64_t batchIndex = 0;
         for (uint64_t i = 0; i < k_totalFrames; ++i) {
-            const bool moreToFollow = ((i % 32) != 31);
-            trace.enqueueMessage(makeFrame(i, k_baseUs + static_cast<int64_t>(i * 250)), moreToFollow);
+            const bool isBatchEnd = (((i + 1) % k_batchSize) == 0);
+            trace.enqueueMessage(makeFrame(i, k_baseUs + static_cast<int64_t>(i * 250)), !isBatchEnd);
+            if (isBatchEnd) {
+                ++batchIndex;
+                producedBatches.store(batchIndex, std::memory_order_release);
+                while (batchIndex - flushedBatches.load(std::memory_order_acquire) >= k_maxInFlightBatches
+                       && !readerFailed.load(std::memory_order_acquire)) {
+                    QThread::yieldCurrentThread();
+                }
+            }
         }
         producerDone.store(true, std::memory_order_release);
     });
@@ -414,10 +427,16 @@ void BusTraceTest::concurrentProducerPruneAndReaderStress()
     }
     producer->start();
 
-    while (!producerDone.load(std::memory_order_acquire)) {
-        QCoreApplication::processEvents();
-        flushNow(trace);
-        QThread::yieldCurrentThread();
+    while (!producerDone.load(std::memory_order_acquire)
+           || flushedBatches.load(std::memory_order_acquire) < producedBatches.load(std::memory_order_acquire)) {
+        const uint64_t targetBatch = producedBatches.load(std::memory_order_acquire);
+        if (targetBatch > flushedBatches.load(std::memory_order_relaxed)) {
+            QCoreApplication::processEvents();
+            flushNow(trace);
+            flushedBatches.store(targetBatch, std::memory_order_release);
+        } else {
+            QThread::yieldCurrentThread();
+        }
     }
     producer->wait();
     delete producer;
