@@ -235,7 +235,6 @@ private:
     void updateRecentFilesMenu();
 
     void createLanguageMenu();
-    void setupDockFloatReparent(QDockWidget *dock, QMainWindow *innerParent);
     void applyFontSize(int pointSize);
     QActionGroup *m_languageActionGroup = nullptr;
 

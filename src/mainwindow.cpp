@@ -1309,7 +1309,6 @@ QDockWidget *MainWindow::makeDock(const QString &title, const char *titleSource,
         dock->raise();
     }
 
-    setupDockFloatReparent(dock, parent);
     return dock;
 }
 
@@ -1375,24 +1374,6 @@ QDockWidget *MainWindow::addMotorWidget(QMainWindow *parent)
 {
     return makeDock(tr("Motor View"), "Motor View", QStringLiteral("dock_motor"),
                     new MotorView(nullptr, backend()), parent);
-}
-
-void MainWindow::setupDockFloatReparent(QDockWidget *dock, QMainWindow *innerParent)
-{
-    (void)innerParent;
-    connect(dock, &QDockWidget::topLevelChanged, this, [dock](bool floating)
-    {
-        if (floating)
-        {
-            // Deferred so we don't destroy the window handle mid-drag.
-            QTimer::singleShot(0, dock, [dock]()
-            {
-                dock->setWindowFlags(Qt::Window | Qt::CustomizeWindowHint
-                                     | Qt::WindowTitleHint | Qt::WindowCloseButtonHint);
-                dock->show();
-            });
-        }
-    });
 }
 
 void MainWindow::on_actionCan_Status_View_triggered()
