@@ -159,7 +159,7 @@ private:
     void showRecordingDialog();
     void updateRecordingStatus();
 
-    // Trigger capture (blackbox)
+    // Trigger capture
     void showTriggerCaptureDialog();
     void updateTriggerStatus();
 

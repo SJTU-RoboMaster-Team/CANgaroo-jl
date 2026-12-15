@@ -644,14 +644,14 @@ void MainWindow::initTriggerCapture()
         mgr->setConfig(defaultCfg);
     }
 
-    _actionTriggerCapture = new QAction(tr("&Trigger Capture (Blackbox)..."), this);
-    _actionTriggerCapture->setToolTip(tr("Configure pre/post-trigger blackbox slice capture"));
+    _actionTriggerCapture = new QAction(tr("&Trigger Capture..."), this);
+    _actionTriggerCapture->setToolTip(tr("Configure pre/post-trigger slice capture"));
     ui->menu_Trace->addSeparator();
     ui->menu_Trace->addAction(_actionTriggerCapture);
 
     _btnTriggerCapture = new QToolButton(this);
     _btnTriggerCapture->setText(tr("Trigger"));
-    _btnTriggerCapture->setToolTip(tr("Configure pre/post-trigger blackbox capture"));
+    _btnTriggerCapture->setToolTip(tr("Configure pre/post-trigger capture"));
     _btnTriggerCapture->setCursor(Qt::PointingHandCursor);
     _btnTriggerCapture->setCheckable(true);
     connect(_btnTriggerCapture, &QToolButton::clicked, this, &MainWindow::showTriggerCaptureDialog);
@@ -1866,13 +1866,13 @@ void MainWindow::retranslateCustomUi()
 
     if (_actionTriggerCapture)
     {
-        _actionTriggerCapture->setText(tr("&Trigger Capture (Blackbox)..."));
-        _actionTriggerCapture->setToolTip(tr("Configure pre/post-trigger blackbox slice capture"));
+        _actionTriggerCapture->setText(tr("&Trigger Capture..."));
+        _actionTriggerCapture->setToolTip(tr("Configure pre/post-trigger slice capture"));
     }
     if (_btnTriggerCapture)
     {
         _btnTriggerCapture->setText(tr("Trigger"));
-        _btnTriggerCapture->setToolTip(tr("Configure pre/post-trigger blackbox capture"));
+        _btnTriggerCapture->setToolTip(tr("Configure pre/post-trigger capture"));
     }
 
     if (_btnBannerRebind)

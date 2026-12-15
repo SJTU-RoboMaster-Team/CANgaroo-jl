@@ -66,7 +66,7 @@ TriggerCaptureDialog::TriggerCaptureDialog(const TriggerCaptureConfig &config,
     : QDialog(parent)
     , _rules(config.rules)
 {
-    setWindowTitle(tr("Trigger Capture (Blackbox)"));
+    setWindowTitle(tr("Trigger Capture"));
     resize(700, 520);
 
     auto *mainLayout = new QVBoxLayout(this);

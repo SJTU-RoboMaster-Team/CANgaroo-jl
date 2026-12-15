@@ -1659,27 +1659,27 @@ b[i]、bit(字节,位)、bits(起始位,长度)、sbits(起始位,长度)、dlc�
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="647"/>
-        <location filename="../mainwindow.cpp" line="1888"/>
-        <source>&amp;Trigger Capture (Blackbox)...</source>
-        <translation>触发捕获（黑匣子）(&amp;T)...</translation>
+        <location filename="../mainwindow.cpp" line="1869"/>
+        <source>&amp;Trigger Capture...</source>
+        <translation>触发捕获(&amp;T)...</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="648"/>
-        <location filename="../mainwindow.cpp" line="1889"/>
-        <source>Configure pre/post-trigger blackbox slice capture</source>
-        <translation>配置触发前/触发后黑匣子切片捕获</translation>
+        <location filename="../mainwindow.cpp" line="1870"/>
+        <source>Configure pre/post-trigger slice capture</source>
+        <translation>配置触发前/触发后切片捕获</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="653"/>
-        <location filename="../mainwindow.cpp" line="1893"/>
+        <location filename="../mainwindow.cpp" line="1874"/>
         <source>Trigger</source>
         <translation>触发</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="654"/>
-        <location filename="../mainwindow.cpp" line="1894"/>
-        <source>Configure pre/post-trigger blackbox capture</source>
-        <translation>配置触发前/触发后黑匣子捕获</translation>
+        <location filename="../mainwindow.cpp" line="1875"/>
+        <source>Configure pre/post-trigger capture</source>
+        <translation>配置触发前/触发后捕获</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="669"/>
@@ -4249,11 +4249,6 @@ Reason: %2</source>
 <context>
     <name>TriggerCaptureDialog</name>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="69"/>
-        <source>Trigger Capture (Blackbox)</source>
-        <translation>触发捕获（黑匣子）</translation>
-    </message>
-    <message>
         <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="74"/>
         <source>Output &amp; Capture Window</source>
         <translation>输出与捕获窗口</translation>
@@ -4364,6 +4359,7 @@ Reason: %2</source>
         <translation>删除规则</translation>
     </message>
     <message>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="69"/>
         <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="186"/>
         <source>Trigger Capture</source>
         <translation>触发捕获</translation>

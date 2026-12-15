@@ -225,10 +225,10 @@ Trace 视图顶部可在两种模式间切换：
 - 双击表达式行可编辑，按 `Delete` 移除，点击图例色块改颜色；**信号** 页汇总总线负载率（Bus Load）、电机视图内置信号与已加载的 `.dbc` 信号，点 **添加到 Graph** 可与表达式同图显示。
 )MD")});
 
-    t.append({QStringLiteral("4. 黑匣子触发捕获"), QStringLiteral(R"MD(
-# 4. 黑匣子抓偶发故障（触发捕获）
+    t.append({QStringLiteral("4. 触发捕获"), QStringLiteral(R"MD(
+# 4. 触发捕获（抓偶发故障）
 
-打开 **Trace → 触发捕获（黑匣子）...**（或工具栏 **触发** 按钮），软件会在内存环形缓冲中滚动保留最近几秒报文；条件命中时自动导出「触发前 N 秒 + 触发后 M 秒」切片文件，并在 Graph 时间轴上标出触发竖线。
+打开 **Trace → 触发捕获...**（或工具栏 **触发** 按钮），软件会在内存环形缓冲中滚动保留最近几秒报文；条件命中时自动导出「触发前 N 秒 + 触发后 M 秒」切片文件，并在 Graph 时间轴上标出触发竖线。
 
 ### 4.1 触发规则类型
 编辑弹窗按所选类型只显示对应字段：
@@ -375,9 +375,9 @@ Open **Window → New → Graph View** (`Ctrl+Shift+G`) or **Window → Standalo
 )MD")});
 
     t.append({QStringLiteral("4. Trigger Capture"), QStringLiteral(R"MD(
-# 4. Blackbox Capture (Trigger Capture)
+# 4. Trigger Capture
 
-Open **Trace → Trigger Capture (Blackbox)...** (or toolbar **Trigger**) to buffer the last N seconds in RAM and automatically save a pre+post-trigger slice whenever a rule fires (also marked on Graph View).
+Open **Trace → Trigger Capture...** (or toolbar **Trigger**) to buffer the last N seconds in RAM and automatically save a pre+post-trigger slice whenever a rule fires (also marked on Graph View).
 
 - **Expression Threshold (default)**: Uses the same formula syntax as Graph View (e.g. `0x201: abs(i16be(2)) > 6000`).
 - **Frame / Byte Mask Match**: Matches ID range and optional `(B[i] & mask) op value`.
