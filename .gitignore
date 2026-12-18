@@ -58,3 +58,4 @@ src/cangaroo_resource.rc
 
 *.cangaroo
 *.asc
+handoff.md
