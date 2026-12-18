@@ -134,8 +134,16 @@ jobs:
 
       - name: Verify missing DLLs
         run: |
-          EXE=$(ls dist/*.exe | head -n 1)
-          missing=$(ntldd -R "$EXE" | grep -i "not found" | grep -viE "api-ms-win-|ext-ms-win-" || true)
+          dist_dir="$(pwd)/dist"
+          missing=""
+          while IFS= read -r -d '' bin; do
+            out=$(PATH="$dist_dir:/c/Windows/System32:/c/Windows" /ucrt64/bin/ntldd "$bin" \
+              | grep -i "not found" \
+              | grep -viE "api-ms-|ext-ms-" || true)
+            if [ -n "$out" ]; then
+              missing+="$bin:"$'\n'"$out"$'\n'
+            fi
+          done < <(find dist -type f \( -name "*.exe" -o -name "*.dll" \) -print0)
           if [ -n "$missing" ]; then
             echo "::error::Missing runtime DLL dependencies detected:"
             echo "$missing"
