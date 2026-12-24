@@ -86,7 +86,7 @@ void BusListener::run()
             const QString ifName = _intf.getName();
             const BusInterfaceId ifId = _intf.getId();
             const QString reason = tr("Device connection lost or closed unexpectedly");
-            log_error(QString(tr("Error on interface: %1, Closed!!!")).arg(ifName));
+            log_error(QString(tr("Error on interface %1; channel closed.")).arg(ifName));
             rxMessages.clear();
             if (_shouldBeRunning)
             {

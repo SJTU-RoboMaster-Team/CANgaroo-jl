@@ -55,8 +55,8 @@
     </message>
     <message>
         <location filename="../core/Backend.cpp" line="431"/>
-        <source>Unable to get driver for interface id: %1. This should never happen.</source>
-        <translation>无法获取接口 ID: %1 的驱动程序。这不应该发生。</translation>
+        <source>Unable to find driver for interface id: %1.</source>
+        <translation>找不到接口 ID %1 对应的驱动。</translation>
     </message>
     <message>
         <location filename="../core/Backend.cpp" line="483"/>
@@ -184,8 +184,8 @@
     </message>
     <message>
         <location filename="../driver/BusListener.cpp" line="89"/>
-        <source>Error on interface: %1, Closed!!!</source>
-        <translation>接口错误: %1, 已关闭!!!</translation>
+        <source>Error on interface %1; channel closed.</source>
+        <translation>接口 %1 发生错误，通道已关闭。</translation>
     </message>
 </context>
 <context>
@@ -489,7 +489,7 @@
     <message>
         <location filename="../driver/CandleApiDriver/CandleApiInterface.cpp" line="428"/>
         <source>CandleApi: no FD timing entry for bitrate=%1 samplePoint=%2 fclk=%3</source>
-        <translation>CandleApi: 无比特率=%1 采样点=%2 fclk=%3 的FD定时条目</translation>
+        <translation>CandleApi: 无比特率=%1 采样点=%2 fclk=%3 的 FD 定时条目</translation>
     </message>
     <message>
         <location filename="../driver/CandleApiDriver/CandleApiInterface.cpp" line="443"/>
@@ -504,12 +504,12 @@
     <message>
         <location filename="../driver/CandleApiDriver/CandleApiInterface.cpp" line="522"/>
         <source>CandleApi: FD sample point %1 invalid for %2 bit/s, using %3</source>
-        <translation>CandleApi: FD采样点 %1 对 %2 bit/s 无效，使用 %3</translation>
+        <translation>CandleApi: FD 采样点 %1 对 %2 bit/s 无效，使用 %3</translation>
     </message>
     <message>
         <location filename="../driver/CandleApiDriver/CandleApiInterface.cpp" line="534"/>
         <source>CandleApi: FD data bittiming failed, falling back to classic CAN</source>
-        <translation>CandleApi: FD数据位定时失败，回退到经典CAN</translation>
+        <translation>CandleApi: CAN FD 数据段位定时设置失败，已回退到经典 CAN</translation>
     </message>
     <message>
         <location filename="../driver/CandleApiDriver/CandleApiInterface.cpp" line="542"/>
@@ -519,7 +519,7 @@
     <message>
         <location filename="../driver/CandleApiDriver/CandleApiInterface.cpp" line="547"/>
         <source>CandleApi: CAN FD requested but device does not support it</source>
-        <translation>CandleApi: 请求CAN FD但设备不支持</translation>
+        <translation>CandleApi: 请求了 CAN FD，但设备不支持</translation>
     </message>
     <message>
         <location filename="../driver/CandleApiDriver/CandleApiInterface.cpp" line="562"/>
@@ -1043,7 +1043,7 @@ b[i]、bit(字节,位)、bits(起始位,长度)、sbits(起始位,长度)、dlc�
     <message>
         <location filename="../window/HardwareDialog/HardwareDialog.cpp" line="62"/>
         <source>Triple sampling</source>
-        <translation>三倍采样</translation>
+        <translation>三重采样</translation>
     </message>
     <message>
         <location filename="../window/HardwareDialog/HardwareDialog.cpp" line="63"/>
@@ -1053,7 +1053,7 @@ b[i]、bit(字节,位)、bits(起始位,长度)、sbits(起始位,长度)、dlc�
     <message>
         <location filename="../window/HardwareDialog/HardwareDialog.cpp" line="64"/>
         <source>Auto restart</source>
-        <translation>自动重连</translation>
+        <translation>Bus-Off 自动恢复</translation>
     </message>
     <message>
         <location filename="../window/HardwareDialog/HardwareDialog.cpp" line="65"/>
@@ -1130,20 +1130,20 @@ b[i]、bit(字节,位)、bits(起始位,长度)、sbits(起始位,长度)、dlc�
         <translation>所属网络</translation>
     </message>
     <message>
-        <location filename="../window/HardwareDialog/HardwareDialog.cpp" line="111"/>
-        <location filename="../window/HardwareDialog/HardwareDialog.cpp" line="380"/>
-        <source>Ask every driver to look for new or removed devices</source>
-        <translation>通知所有驱动重新扫描新增或移除的设备</translation>
-    </message>
-    <message>
         <location filename="../window/HardwareDialog/HardwareDialog.cpp" line="113"/>
         <source>Rebind &amp;&amp; &amp;Resume</source>
         <translation>重新绑定并恢复(&amp;R)</translation>
     </message>
     <message>
+        <location filename="../window/HardwareDialog/HardwareDialog.cpp" line="111"/>
+        <location filename="../window/HardwareDialog/HardwareDialog.cpp" line="380"/>
+        <source>Rescan for connected or removed CAN devices</source>
+        <translation>重新扫描已连接或已拔出的 CAN 设备</translation>
+    </message>
+    <message>
         <location filename="../window/HardwareDialog/HardwareDialog.cpp" line="114"/>
-        <source>Rescan USB/CAN hardware, rebind configured interfaces by Hardware Key, and resume measurement</source>
-        <translation>重新扫描 USB/CAN 硬件，按 Hardware Key 重新绑定已配置接口并恢复测量</translation>
+        <source>Rescan USB/CAN devices, rebind configured channels by Hardware Key, and resume measurement</source>
+        <translation>重新扫描 USB/CAN 设备，按 Hardware Key 重新绑定通道并恢复测量</translation>
     </message>
     <message>
         <location filename="../window/HardwareDialog/HardwareDialog.cpp" line="115"/>
@@ -1153,7 +1153,7 @@ b[i]、bit(字节,位)、bits(起始位,长度)、sbits(起始位,长度)、dlc�
     <message>
         <location filename="../window/HardwareDialog/HardwareDialog.cpp" line="116"/>
         <source>Copy the device list as plain text, e.g. for a bug report</source>
-        <translation>以纯文本复制设备列表（便于反馈问题）</translation>
+        <translation>复制纯文本设备信息（方便排查或反馈问题）</translation>
     </message>
     <message>
         <location filename="../window/HardwareDialog/HardwareDialog.cpp" line="127"/>
@@ -1480,7 +1480,7 @@ b[i]、bit(字节,位)、bits(起始位,长度)、sbits(起始位,长度)、dlc�
     <message>
         <location filename="../mainwindow.ui" line="309"/>
         <source>&amp;New Workspace...</source>
-        <translation>&amp;新建工作空间...</translation>
+        <translation>&amp;新建工作区...</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="312"/>
@@ -1490,7 +1490,7 @@ b[i]、bit(字节,位)、bits(起始位,长度)、sbits(起始位,长度)、dlc�
     <message>
         <location filename="../mainwindow.ui" line="317"/>
         <source>&amp;Save Workspace</source>
-        <translation>&amp;保存工作空间</translation>
+        <translation>&amp;保存工作区</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="320"/>
@@ -1500,7 +1500,7 @@ b[i]、bit(字节,位)、bits(起始位,长度)、sbits(起始位,长度)、dlc�
     <message>
         <location filename="../mainwindow.ui" line="325"/>
         <source>Save Workspace &amp;As...</source>
-        <translation>&amp;另存工作空间为...</translation>
+        <translation>&amp;另存工作区为...</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="328"/>
@@ -1510,7 +1510,7 @@ b[i]、bit(字节,位)、bits(起始位,长度)、sbits(起始位,长度)、dlc�
     <message>
         <location filename="../mainwindow.ui" line="333"/>
         <source>&amp;Open Workspace...</source>
-        <translation>&amp;打开工作空间...</translation>
+        <translation>&amp;打开工作区...</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="336"/>
@@ -1530,7 +1530,7 @@ b[i]、bit(字节,位)、bits(起始位,长度)、sbits(起始位,长度)、dlc�
     <message>
         <location filename="../mainwindow.ui" line="349"/>
         <source>Can &amp;Status View</source>
-        <translation>&amp;CAN状态视图</translation>
+        <translation>&amp;CAN 状态视图</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="354"/>
@@ -1539,7 +1539,7 @@ b[i]、bit(字节,位)、bits(起始位,长度)、sbits(起始位,长度)、dlc�
     </message>
     <message>
         <location filename="../mainwindow.ui" line="359"/>
-        <location filename="../mainwindow.cpp" line="1346"/>
+        <location filename="../mainwindow.cpp" line="1345"/>
         <source>Message View</source>
         <translation>报文视图</translation>
     </message>
@@ -1565,30 +1565,30 @@ b[i]、bit(字节,位)、bits(起始位,长度)、sbits(起始位,长度)、dlc�
     </message>
     <message>
         <location filename="../mainwindow.ui" line="364"/>
-        <location filename="../mainwindow.cpp" line="1376"/>
+        <location filename="../mainwindow.cpp" line="1375"/>
         <source>Generator View</source>
         <translation>生成器视图</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1132"/>
         <source>Open workspace configuration</source>
-        <translation>打开工作空间配置文件</translation>
+        <translation>打开工作区配置文件</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1133"/>
         <location filename="../mainwindow.cpp" line="1150"/>
         <source>Workspace config files (*.cangaroo)</source>
-        <translation>工作空间配置文件 (*.cangaroo)</translation>
+        <translation>工作区配置文件 (*.cangaroo)</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1149"/>
         <source>Save workspace configuration</source>
-        <translation>保存工作空间配置文件</translation>
+        <translation>保存工作区配置文件</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1182"/>
         <source>The current workspace has been modified.</source>
-        <translation>当前工作空间已被修改。</translation>
+        <translation>当前工作区已被修改。</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1183"/>
@@ -1596,35 +1596,35 @@ b[i]、bit(字节,位)、bits(起始位,长度)、sbits(起始位,长度)、dlc�
         <translation>是否要保存更改？</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1909"/>
-        <location filename="../mainwindow.cpp" line="1950"/>
+        <location filename="../mainwindow.cpp" line="1892"/>
+        <location filename="../mainwindow.cpp" line="1933"/>
         <source>English</source>
         <translation>英文</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="126"/>
         <location filename="../mainwindow.cpp" line="1274"/>
-        <location filename="../mainwindow.cpp" line="1847"/>
-        <location filename="../mainwindow.cpp" line="1916"/>
+        <location filename="../mainwindow.cpp" line="1830"/>
+        <location filename="../mainwindow.cpp" line="1899"/>
         <source>Standalone Graph</source>
         <translation>独立 Graph 窗口</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="132"/>
-        <location filename="../mainwindow.cpp" line="1388"/>
-        <location filename="../mainwindow.cpp" line="1849"/>
+        <location filename="../mainwindow.cpp" line="1387"/>
+        <location filename="../mainwindow.cpp" line="1832"/>
         <source>Motor View</source>
         <translation>电机视图</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="178"/>
-        <location filename="../mainwindow.cpp" line="1865"/>
+        <location filename="../mainwindow.cpp" line="1848"/>
         <source>Open Recent</source>
         <translation>最近打开</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="186"/>
-        <location filename="../mainwindow.cpp" line="1872"/>
+        <location filename="../mainwindow.cpp" line="1855"/>
         <source>Open Standalone Graph Window (Ctrl+Shift+B)</source>
         <translation>打开独立 Graph 窗口 (Ctrl+Shift+B)</translation>
     </message>
@@ -1635,13 +1635,13 @@ b[i]、bit(字节,位)、bits(起始位,长度)、sbits(起始位,长度)、dlc�
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="511"/>
-        <location filename="../mainwindow.cpp" line="1878"/>
+        <location filename="../mainwindow.cpp" line="1861"/>
         <source>Record</source>
         <translation>录制</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="516"/>
-        <location filename="../mainwindow.cpp" line="1884"/>
+        <location filename="../mainwindow.cpp" line="1867"/>
         <source>Open Recording &amp;Folder</source>
         <translation>打开录制文件夹(&amp;F)</translation>
     </message>
@@ -1659,27 +1659,15 @@ b[i]、bit(字节,位)、bits(起始位,长度)、sbits(起始位,长度)、dlc�
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="647"/>
-        <location filename="../mainwindow.cpp" line="1869"/>
+        <location filename="../mainwindow.cpp" line="1871"/>
         <source>&amp;Trigger Capture...</source>
         <translation>触发捕获(&amp;T)...</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="648"/>
-        <location filename="../mainwindow.cpp" line="1870"/>
-        <source>Configure pre/post-trigger slice capture</source>
-        <translation>配置触发前/触发后切片捕获</translation>
-    </message>
-    <message>
         <location filename="../mainwindow.cpp" line="653"/>
-        <location filename="../mainwindow.cpp" line="1874"/>
+        <location filename="../mainwindow.cpp" line="1876"/>
         <source>Trigger</source>
         <translation>触发</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="654"/>
-        <location filename="../mainwindow.cpp" line="1875"/>
-        <source>Configure pre/post-trigger capture</source>
-        <translation>配置触发前/触发后捕获</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="669"/>
@@ -1708,13 +1696,13 @@ b[i]、bit(字节,位)、bits(起始位,长度)、sbits(起始位,长度)、dlc�
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="733"/>
-        <location filename="../mainwindow.cpp" line="1898"/>
+        <location filename="../mainwindow.cpp" line="1881"/>
         <source>Rebind &amp;&amp; Resume</source>
         <translation>重新绑定并恢复</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="735"/>
-        <location filename="../mainwindow.cpp" line="1900"/>
+        <location filename="../mainwindow.cpp" line="1883"/>
         <source>Dismiss</source>
         <translation>忽略</translation>
     </message>
@@ -1736,43 +1724,37 @@ b[i]、bit(字节,位)、bits(起始位,长度)、sbits(起始位,长度)、dlc�
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="165"/>
-        <location filename="../mainwindow.cpp" line="1854"/>
+        <location filename="../mainwindow.cpp" line="1837"/>
         <source>&amp;Export Trace Buffer...</source>
         <translation>导出当前缓冲(&amp;E)...</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="166"/>
-        <location filename="../mainwindow.cpp" line="1855"/>
+        <location filename="../mainwindow.cpp" line="1838"/>
         <source>Save a snapshot of the current in-memory Trace buffer to a file</source>
         <translation>将当前内存中的 Trace 缓冲快照保存到文件</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="171"/>
-        <location filename="../mainwindow.cpp" line="1859"/>
+        <location filename="../mainwindow.cpp" line="1842"/>
         <source>&amp;Import Trace File...</source>
         <translation>导入 Trace 文件(&amp;I)...</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="172"/>
-        <location filename="../mainwindow.cpp" line="1860"/>
+        <location filename="../mainwindow.cpp" line="1843"/>
         <source>Load a saved CAN/FD trace file into the Trace view</source>
         <translation>加载已保存的 CAN/FD Trace 文件到 Trace 视图</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="508"/>
-        <location filename="../mainwindow.cpp" line="1877"/>
+        <location filename="../mainwindow.cpp" line="1860"/>
         <source>&amp;Record Live to File</source>
         <translation>实时录制到文件(&amp;R)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="512"/>
-        <location filename="../mainwindow.cpp" line="1879"/>
-        <source>Stream all traffic directly to disk without the in-memory limit (Ctrl+R)</source>
-        <translation>实时流式写入磁盘，不受内存帧数上限限制（Ctrl+R）</translation>
-    </message>
-    <message>
         <location filename="../mainwindow.cpp" line="515"/>
-        <location filename="../mainwindow.cpp" line="1882"/>
+        <location filename="../mainwindow.cpp" line="1865"/>
         <source>Recording &amp;Settings...</source>
         <translation>实时录制设置(&amp;S)...</translation>
     </message>
@@ -1802,7 +1784,7 @@ Please reconnect the USB cable and click &quot;Rebind &amp; Resume&quot; in the 
         <translation>接口 &apos;%1&apos; 连接丢失（%2）。
 
 已有的 Trace 与 Graph 数据已保留。
-请重新插好 USB 线缆，然后在顶部提示条或“硬件”对话框中点击“重新绑定并恢复”。</translation>
+请重新插好 USB 线缆，然后在顶部提示条或“硬件设备”对话框中点击“重新绑定并恢复”。</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="803"/>
@@ -1838,7 +1820,7 @@ Please verify the USB adapter is plugged in and try again, or open Measurement S
     <message>
         <location filename="../mainwindow.cpp" line="969"/>
         <source>Cannot open workspace settings file: %1</source>
-        <translation>无法打开工作空间配置文件: %1</translation>
+        <translation>无法打开工作区配置文件: %1</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="977"/>
@@ -1853,71 +1835,37 @@ Please verify the USB adapter is plugged in and try again, or open Measurement S
     <message>
         <location filename="../mainwindow.cpp" line="1009"/>
         <source>Unable to read measurement setup from workspace config file: %1</source>
-        <translation>无法从工作空间配置文件读取测量设置: %1</translation>
+        <translation>无法从工作区配置文件读取测量设置: %1</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1490"/>
-        <source>CANgaroo
-Open Source CAN bus analyzer
-https://github.com/SJTU-RoboMaster-Team/CANgaroo-jl
-(Upstream: https://github.com/Schildkroet/CANgaroo)
-
-Version %1
-
-(c)2024-2026 Schildkroet
-(c)2015-2017 Hubert Denkmair
-(c)2018-2022 Ethan Zonca
-(c)2024 WeAct Studio
-(c)2025 Wikilift
-(c)2026 Jayachandran Dharuman
-
-CANgaroo is free software licensed
-under the GPL v2 license.</source>
-        <translation>CANgaroo
-开源 CAN 总线分析仪
-https://github.com/SJTU-RoboMaster-Team/CANgaroo-jl
-(上游项目: https://github.com/Schildkroet/CANgaroo)
-
-版本 %1
-
-(c)2024-2026 Schildkroet
-(c)2015-2017 Hubert Denkmair
-(c)2018-2022 Ethan Zonca
-(c)2024 WeAct Studio
-(c)2025 Wikilift
-(c)2026 Jayachandran Dharuman
-
-CANgaroo 是基于 GPL v2 许可证的自由软件。</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="1975"/>
+        <location filename="../mainwindow.cpp" line="1958"/>
         <source>Export Trace Buffer</source>
         <translation>导出当前缓冲</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1975"/>
+        <location filename="../mainwindow.cpp" line="1958"/>
         <source>Current trace buffer is empty.</source>
         <translation>当前 Trace 缓冲为空。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1981"/>
+        <location filename="../mainwindow.cpp" line="1964"/>
         <source>Trace Buffer Was Pruned</source>
         <translation>Trace 缓冲已发生裁剪</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1982"/>
+        <location filename="../mainwindow.cpp" line="1965"/>
         <source>The in-memory trace exceeded %1 frames and older frames were pruned.
 For lossless long recordings, enable Record Live to File (Ctrl+R) before measurement.</source>
         <translation>内存中的 Trace 已超过 %1 帧，较早的报文已被裁剪。
 如需长时间无损记录，请在开始测量前开启「实时录制到文件（Ctrl+R）」。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1995"/>
+        <location filename="../mainwindow.cpp" line="1978"/>
         <source>All Supported (*.asc *.candump *.csv);;Vector ASC (*.asc);;CAN/FD Raw CSV (*.csv);;Linux candump (*.candump);;All Files (*)</source>
         <translation>所有支持的格式 (*.asc *.candump *.csv);;Vector ASC (*.asc);;CAN/FD 原始帧 CSV (*.csv);;Linux candump (*.candump);;所有文件 (*)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2050"/>
+        <location filename="../mainwindow.cpp" line="2033"/>
         <source>CAN/FD Raw CSV (*.csv);;Vector ASC (*.asc);;Linux candump (*.candump)</source>
         <translation>CAN/FD 原始帧 CSV (*.csv);;Vector ASC (*.asc);;Linux candump (*.candump)</translation>
     </message>
@@ -1928,9 +1876,23 @@ For lossless long recordings, enable Record Live to File (Ctrl+R) before measure
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="138"/>
-        <location filename="../mainwindow.cpp" line="1851"/>
+        <location filename="../mainwindow.cpp" line="1834"/>
         <source>Close Tab</source>
         <translation>关闭标签页</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="512"/>
+        <location filename="../mainwindow.cpp" line="1862"/>
+        <source>Write incoming frames directly to file without the in-memory limit (Ctrl+R)</source>
+        <translation>直接将收到的帧持续写入文件，不受内存上限限制（Ctrl+R）</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="648"/>
+        <location filename="../mainwindow.cpp" line="654"/>
+        <location filename="../mainwindow.cpp" line="1872"/>
+        <location filename="../mainwindow.cpp" line="1877"/>
+        <source>Save frames before and after a trigger condition fires</source>
+        <translation>满足条件时自动保存触发前后的报文片段</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1091"/>
@@ -1940,7 +1902,7 @@ For lossless long recordings, enable Record Live to File (Ctrl+R) before measure
     <message>
         <location filename="../mainwindow.cpp" line="1110"/>
         <source>Saved workspace settings to file: %1</source>
-        <translation>工作空间设置已保存到文件: %1</translation>
+        <translation>工作区设置已保存到文件: %1</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1191"/>
@@ -1948,126 +1910,164 @@ For lossless long recordings, enable Record Live to File (Ctrl+R) before measure
         <translation>不再询问 (始终丢弃)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1370"/>
+        <location filename="../mainwindow.cpp" line="1369"/>
         <source>BUS Status</source>
         <translation>总线状态</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1737"/>
+        <location filename="../mainwindow.cpp" line="1471"/>
+        <source>CANgaroo-jl
+Open Source CAN / CAN-FD bus analyzer
+Maintained by SJTU RoboMaster Team
+https://github.com/SJTU-RoboMaster-Team/CANgaroo-jl
+(Upstream: https://github.com/Schildkroet/CANgaroo)
+
+Version %1
+
+(c)2026 SJTU-RoboMaster-Team
+(c)2024-2026 Schildkroet
+(c)2015-2017 Hubert Denkmair
+(c)2018-2022 Ethan Zonca
+(c)2024 WeAct Studio
+(c)2025 Wikilift
+(c)2026 Jayachandran Dharuman
+
+CANgaroo is free software licensed
+under the GPL v2 license.</source>
+        <translation>CANgaroo-jl
+开源 CAN / CAN-FD 总线分析工具
+由 SJTU RoboMaster 交龙战队定制维护
+https://github.com/SJTU-RoboMaster-Team/CANgaroo-jl
+（上游项目：https://github.com/Schildkroet/CANgaroo）
+
+版本 %1
+
+(c)2026 SJTU-RoboMaster-Team
+(c)2024-2026 Schildkroet
+(c)2015-2017 Hubert Denkmair
+(c)2018-2022 Ethan Zonca
+(c)2024 WeAct Studio
+(c)2025 Wikilift
+(c)2026 Jayachandran Dharuman
+
+CANgaroo 是基于 GPL v2 许可证的自由软件。</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1720"/>
         <source>Vector ASC (*.asc)</source>
         <translation>Vector ASC 文件 (*.asc)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1738"/>
+        <location filename="../mainwindow.cpp" line="1721"/>
         <source>CAN/FD Raw CSV (*.csv)</source>
         <translation>CAN/FD 原始帧 CSV (*.csv)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1739"/>
+        <location filename="../mainwindow.cpp" line="1722"/>
         <source>Linux candump (*.candump)</source>
         <translation>Linux candump 文件 (*.candump)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1817"/>
+        <location filename="../mainwindow.cpp" line="1800"/>
         <source>Language</source>
         <translation>语言</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1818"/>
+        <location filename="../mainwindow.cpp" line="1801"/>
         <source>Could not load the translation for %1. The UI language was not changed.</source>
         <translation>无法加载 %1 的翻译，界面语言未更改。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1993"/>
+        <location filename="../mainwindow.cpp" line="1976"/>
         <source>Import Trace File</source>
         <translation>导入 Trace 文件</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2010"/>
+        <location filename="../mainwindow.cpp" line="1993"/>
         <source>Import Failed</source>
         <translation>导入失败</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2012"/>
+        <location filename="../mainwindow.cpp" line="1995"/>
         <source>Failed to parse trace file or file is empty.</source>
         <translation>解析 Trace 文件失败，或文件为空。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2022"/>
+        <location filename="../mainwindow.cpp" line="2005"/>
         <source>Large Trace File</source>
         <translation>大型 Trace 文件</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2023"/>
+        <location filename="../mainwindow.cpp" line="2006"/>
         <source>This file contains %1 frames, exceeding the in-memory Trace limit (%2).</source>
         <translation>该文件包含 %1 帧，超过内存 Trace 上限（%2）。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2026"/>
+        <location filename="../mainwindow.cpp" line="2009"/>
         <source>Choose how to handle this large trace:</source>
         <translation>请选择如何处理该大型 Trace：</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2027"/>
+        <location filename="../mainwindow.cpp" line="2010"/>
         <source>Split &amp; Save Files...</source>
         <translation>分段保存文件...</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2028"/>
+        <location filename="../mainwindow.cpp" line="2011"/>
         <source>Open in Replay Window</source>
         <translation>在回放窗口中打开</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2029"/>
+        <location filename="../mainwindow.cpp" line="2012"/>
         <source>Load First %1 Frames</source>
         <translation>仅加载前 %1 帧</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2037"/>
+        <location filename="../mainwindow.cpp" line="2020"/>
         <source>Split Trace by Frame Count</source>
         <translation>按帧数分割 Trace</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2038"/>
+        <location filename="../mainwindow.cpp" line="2021"/>
         <source>Maximum frames per output file:</source>
         <translation>每个输出文件的最大帧数：</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2048"/>
+        <location filename="../mainwindow.cpp" line="2031"/>
         <source>Save Split Trace Files</source>
         <translation>保存分段 Trace 文件</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2066"/>
+        <location filename="../mainwindow.cpp" line="2049"/>
         <source>Split Save Failed</source>
         <translation>分段保存失败</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2066"/>
+        <location filename="../mainwindow.cpp" line="2049"/>
         <source>No files written.</source>
         <translation>未写入任何文件。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2069"/>
+        <location filename="../mainwindow.cpp" line="2052"/>
         <source>Split Save Complete</source>
         <translation>分段保存完成</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2070"/>
+        <location filename="../mainwindow.cpp" line="2053"/>
         <source>Saved %1 split file(s) starting at:
 %2</source>
         <translation>已保存 %1 个分段文件，起始文件：
 %2</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2099"/>
+        <location filename="../mainwindow.cpp" line="2082"/>
         <source>Imported %1 frames from %2</source>
         <translation>已从 %2 导入 %1 帧</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1099"/>
         <source>Cannot open workspace file for writing: %1</source>
-        <translation>无法打开工作空间文件进行写入: %1</translation>
+        <translation>无法打开工作区文件进行写入: %1</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1016"/>
@@ -2075,28 +2075,28 @@ For lossless long recordings, enable Record Live to File (Ctrl+R) before measure
         <translation>工作区中的 gatewaywindow 段已忽略：CAN 网关功能已移除</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1750"/>
+        <location filename="../mainwindow.cpp" line="1733"/>
         <source>Save Trace to file</source>
         <translation>将 Trace 保存到文件</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1770"/>
+        <location filename="../mainwindow.cpp" line="1753"/>
         <source>Error</source>
         <translation>错误</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1770"/>
+        <location filename="../mainwindow.cpp" line="1753"/>
         <source>Cannot open file for writing.</source>
         <translation>无法打开文件进行写入。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1908"/>
-        <location filename="../mainwindow.cpp" line="1951"/>
+        <location filename="../mainwindow.cpp" line="1891"/>
+        <location filename="../mainwindow.cpp" line="1934"/>
         <source>Chinese</source>
         <translation>中文</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1535"/>
+        <location filename="../mainwindow.cpp" line="1518"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
@@ -2110,25 +2110,25 @@ For lossless long recordings, enable Record Live to File (Ctrl+R) before measure
         <location filename="../mainwindow.cpp" line="185"/>
         <location filename="../mainwindow.cpp" line="900"/>
         <location filename="../mainwindow.cpp" line="1264"/>
-        <location filename="../mainwindow.cpp" line="1330"/>
-        <location filename="../mainwindow.cpp" line="1871"/>
+        <location filename="../mainwindow.cpp" line="1329"/>
+        <location filename="../mainwindow.cpp" line="1854"/>
         <source>Graph</source>
         <translation>Graph</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1364"/>
+        <location filename="../mainwindow.cpp" line="1363"/>
         <source>Log</source>
         <translation>日志</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1382"/>
+        <location filename="../mainwindow.cpp" line="1381"/>
         <source>Replay</source>
         <translation>回放</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1507"/>
+        <location filename="../mainwindow.cpp" line="1490"/>
         <source>About CANgaroo</source>
-        <translation>关于CANgaroo</translation>
+        <translation>关于 CANgaroo</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="285"/>
@@ -2136,20 +2136,20 @@ For lossless long recordings, enable Record Live to File (Ctrl+R) before measure
         <translation>检查更新(&amp;U)...</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1534"/>
+        <location filename="../mainwindow.cpp" line="1517"/>
         <source>Checking for updates from %1...</source>
         <translation>正在从 %1 检查更新...</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1537"/>
-        <location filename="../mainwindow.cpp" line="1576"/>
-        <location filename="../mainwindow.cpp" line="1585"/>
-        <location filename="../mainwindow.cpp" line="1605"/>
+        <location filename="../mainwindow.cpp" line="1520"/>
+        <location filename="../mainwindow.cpp" line="1559"/>
+        <location filename="../mainwindow.cpp" line="1568"/>
+        <location filename="../mainwindow.cpp" line="1588"/>
         <source>Check for Updates</source>
         <translation>检查更新</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1577"/>
+        <location filename="../mainwindow.cpp" line="1560"/>
         <source>You are already using the latest version (%1).
 
 Update source: %2</source>
@@ -2158,7 +2158,7 @@ Update source: %2</source>
 更新源: %2</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1586"/>
+        <location filename="../mainwindow.cpp" line="1569"/>
         <source>You are running a development build (%1).
 
 Latest version in %2: %3</source>
@@ -2167,73 +2167,73 @@ Latest version in %2: %3</source>
 %2 中的最新版本: %3</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1591"/>
-        <location filename="../mainwindow.cpp" line="1686"/>
+        <location filename="../mainwindow.cpp" line="1574"/>
+        <location filename="../mainwindow.cpp" line="1669"/>
         <source>Open Release Page</source>
         <translation>打开发布页面</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1606"/>
+        <location filename="../mainwindow.cpp" line="1589"/>
         <source>Failed to check for updates from %1.</source>
         <translation>从 %1 检查更新失败。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1608"/>
+        <location filename="../mainwindow.cpp" line="1591"/>
         <source>Open Releases Page</source>
         <translation>打开发布列表</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1621"/>
+        <location filename="../mainwindow.cpp" line="1604"/>
         <source>Update Available</source>
         <translation>发现新版本</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1626"/>
+        <location filename="../mainwindow.cpp" line="1609"/>
         <source>A new version of CANgaroo is available!</source>
         <translation>发现新版本 CANgaroo！</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1634"/>
+        <location filename="../mainwindow.cpp" line="1617"/>
         <source>Current version:</source>
         <translation>当前版本:</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1638"/>
+        <location filename="../mainwindow.cpp" line="1621"/>
         <source> (tag %1)</source>
         <translation> (标签 %1)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1639"/>
+        <location filename="../mainwindow.cpp" line="1622"/>
         <source>Latest version:</source>
         <translation>最新版本:</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1648"/>
+        <location filename="../mainwindow.cpp" line="1631"/>
         <source>Update source:</source>
         <translation>更新源:</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1651"/>
+        <location filename="../mainwindow.cpp" line="1634"/>
         <source>Package:</source>
         <translation>安装包:</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1657"/>
+        <location filename="../mainwindow.cpp" line="1640"/>
         <source>Release notes:</source>
         <translation>更新说明:</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1669"/>
+        <location filename="../mainwindow.cpp" line="1652"/>
         <source>Detected from repository tag %1 (no published release notes yet).</source>
         <translation>检测到仓库标签 %1（暂未发布发行说明）。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1681"/>
+        <location filename="../mainwindow.cpp" line="1664"/>
         <source>Download</source>
         <translation>下载</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1682"/>
+        <location filename="../mainwindow.cpp" line="1665"/>
         <source>Release Page</source>
         <translation>发布页面</translation>
     </message>
@@ -2350,8 +2350,8 @@ Latest version in %2: %3</source>
     </message>
     <message>
         <location filename="../window/MotorView/MotorConfigDialog.cpp" line="232"/>
-        <source>DJI feedback frame ID, usually 0x205-0x20B (0x200 + ESC ID).</source>
-        <translation>DJI 反馈帧 ID，通常为 0x205–0x20B（0x200 + 电调 ID）。</translation>
+        <source>DJI feedback frame ID, usually 0x205-0x20B (0x204 + Driver ID).</source>
+        <translation>DJI 反馈帧 ID，通常为 0x205–0x20B（0x204 + 驱动器 ID）。</translation>
     </message>
     <message>
         <location filename="../window/MotorView/MotorConfigDialog.cpp" line="234"/>
@@ -2591,7 +2591,7 @@ Latest version in %2: %3</source>
     <message>
         <location filename="../main.cpp" line="85"/>
         <source>Workspace file not found: %1</source>
-        <translation>未找到工作空间文件：%1</translation>
+        <translation>未找到工作区文件：%1</translation>
     </message>
     <message>
         <location filename="../window/CanStatusWindow/CanStatusWindow.cpp" line="49"/>
@@ -2730,7 +2730,7 @@ Latest version in %2: %3</source>
         <location filename="../window/RawTxWindow/RawTxWindow.cpp" line="123"/>
         <location filename="../window/RawTxWindow/RawTxWindow.cpp" line="315"/>
         <source> ms</source>
-        <translation> 毫秒</translation>
+        <translation> ms</translation>
     </message>
     <message>
         <location filename="../window/RawTxWindow/RawTxWindow.cpp" line="153"/>
@@ -2773,17 +2773,17 @@ Latest version in %2: %3</source>
     <message>
         <location filename="../window/RawTxWindow/RawTxWindow.cpp" line="519"/>
         <source>TX requested: %1 (every %2 ms)</source>
-        <translation>已请求发送 %1 帧（每 %2 毫秒）</translation>
+        <translation>已提交发送 %1 帧（每 %2 ms）</translation>
     </message>
     <message>
         <location filename="../window/RawTxWindow/RawTxWindow.cpp" line="520"/>
         <source>TX requested: %1</source>
-        <translation>已请求发送 %1 帧</translation>
+        <translation>已提交发送 %1 帧</translation>
     </message>
     <message>
         <location filename="../window/RawTxWindow/RawTxWindow.cpp" line="523"/>
         <source>Repeat stopped. TX requested: %1</source>
-        <translation>周期发送已停止。已请求发送 %1 帧。</translation>
+        <translation>周期发送已停止，已提交发送 %1 帧。</translation>
     </message>
     <message>
         <location filename="../window/RawTxWindow/RawTxWindow.cpp" line="529"/>
@@ -3146,7 +3146,7 @@ Latest version in %2: %3</source>
     <message>
         <location filename="../window/RecordingDialog/RecordingDialog.cpp" line="89"/>
         <source>Start a new file every</source>
-        <translation>每隔以下大小开始新文件</translation>
+        <translation>单文件达到以下大小后自动分卷</translation>
     </message>
     <message>
         <location filename="../window/RecordingDialog/RecordingDialog.cpp" line="93"/>
@@ -3161,7 +3161,7 @@ Latest version in %2: %3</source>
     <message>
         <location filename="../window/RecordingDialog/RecordingDialog.cpp" line="105"/>
         <source>Record every measurement (stay armed after stop)</source>
-        <translation>录制每次测量 (停止后保持就绪)</translation>
+        <translation>每次启动测量时自动录制（停止后不取消）</translation>
     </message>
     <message>
         <location filename="../window/RecordingDialog/RecordingDialog.cpp" line="109"/>
@@ -3701,12 +3701,12 @@ Duration: %3 s</source>
     <message>
         <location filename="../window/SettingsDialog/SettingsDialog.cpp" line="157"/>
         <source>Maximum number of messages kept in memory. When exceeded, the oldest messages are discarded and are missing from saved traces. Larger values use more memory.</source>
-        <translation>内存中保留的最大报文数。超出后，最早的报文将被丢弃，且不会出现在保存的 Trace 中。数值越大占用内存越多。</translation>
+        <translation>内存中保留的最大报文数。超出后会丢弃最早的报文；如需长时间完整记录，请使用 Ctrl+R 实时录制到文件。</translation>
     </message>
     <message>
         <location filename="../window/SettingsDialog/SettingsDialog.cpp" line="161"/>
         <source>Max trace size:</source>
-        <translation>最大 Trace 大小：</translation>
+        <translation>Trace 缓冲上限：</translation>
     </message>
 </context>
 <context>
@@ -3744,7 +3744,7 @@ Duration: %3 s</source>
     <message>
         <location filename="../window/SetupDialog/SetupDialog.ui" line="259"/>
         <source>Reload DBC</source>
-        <translation>重新加载DBC</translation>
+        <translation>重新加载 DBC</translation>
     </message>
     <message>
         <location filename="../window/SetupDialog/SetupDialog.ui" line="181"/>
@@ -3765,6 +3765,11 @@ Duration: %3 s</source>
         <location filename="../window/SetupDialog/SetupDialog.ui" line="249"/>
         <source>&amp;Remove Database</source>
         <translation>&amp;移除数据库</translation>
+    </message>
+    <message>
+        <location filename="../window/SetupDialog/SetupDialog.cpp" line="279"/>
+        <source>Please add a network first.</source>
+        <translation>请先添加一个网络。</translation>
     </message>
     <message>
         <location filename="../window/SetupDialog/SetupDialog.cpp" line="326"/>
@@ -3865,11 +3870,6 @@ Reason: %2</source>
         <location filename="../window/SetupDialog/SetupDialog.cpp" line="128"/>
         <source>Reload</source>
         <translation>重新加载</translation>
-    </message>
-    <message>
-        <location filename="../window/SetupDialog/SetupDialog.cpp" line="279"/>
-        <source>You must Add a Network First!</source>
-        <translation>您必须先添加一个网络！</translation>
     </message>
 </context>
 <context>
@@ -4059,12 +4059,12 @@ Reason: %2</source>
     <message>
         <location filename="../window/TraceWindow/TraceFilterDialog.cpp" line="47"/>
         <source>Show TX</source>
-        <translation>显示TX</translation>
+        <translation>显示 TX</translation>
     </message>
     <message>
         <location filename="../window/TraceWindow/TraceFilterDialog.cpp" line="48"/>
         <source>Show RX</source>
-        <translation>显示RX</translation>
+        <translation>显示 RX</translation>
     </message>
     <message>
         <location filename="../window/TraceWindow/TraceFilterDialog.cpp" line="60"/>
@@ -4304,278 +4304,283 @@ Reason: %2</source>
         <translation>环形缓冲：</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="135"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="136"/>
         <source>One-shot (disarm after first capture)</source>
         <translation>单次触发（首次捕获后自动停止）</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="138"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="139"/>
         <source>Arm trigger capture on OK</source>
-        <translation>点击确定后启用触发捕获</translation>
+        <translation>确定后立即启用触发捕获</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="141"/>
-        <source>Holdoff:</source>
-        <translation>保持时间：</translation>
-    </message>
-    <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="146"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="147"/>
         <source>Behavior:</source>
         <translation>行为：</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="150"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="151"/>
         <source>Trigger Rules (double-click a rule to edit)</source>
         <translation>触发规则（双击规则进行编辑）</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="154"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="155"/>
         <source>On</source>
         <translation>启用</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="154"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="155"/>
         <source>Name</source>
         <translation>名称</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="154"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="155"/>
         <source>Type</source>
         <translation>类型</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="154"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="155"/>
         <source>Condition</source>
         <translation>条件</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="172"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="173"/>
         <source>Add Rule...</source>
         <translation>添加规则...</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="173"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="174"/>
         <source>Remove Rule</source>
         <translation>删除规则</translation>
     </message>
     <message>
         <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="69"/>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="186"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="187"/>
         <source>Trigger Capture</source>
         <translation>触发捕获</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="186"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="134"/>
+        <source>Minimum cooldown between two captures to avoid repeated exports</source>
+        <translation>两次触发之间的最短间隔，避免连续重复导出</translation>
+    </message>
+    <message>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="142"/>
+        <source>Cooldown:</source>
+        <translation>冷却时间：</translation>
+    </message>
+    <message>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="187"/>
         <source>Please select an output folder.</source>
         <translation>请选择输出文件夹。</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="230"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="231"/>
         <source>Expr 0x%1</source>
         <translation>表达式 0x%1</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="263"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="264"/>
         <source>Select Trigger Output Folder</source>
         <translation>选择触发输出文件夹</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="272"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="273"/>
         <source>Rule %1</source>
         <translation>规则 %1</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="325"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="326"/>
         <source>HW Bus Error</source>
         <translation>硬件总线错误</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="326"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="327"/>
         <source>Frame Match</source>
         <translation>帧匹配</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="327"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="328"/>
         <source>Watchdog Timeout</source>
         <translation>看门狗超时</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="328"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="329"/>
         <source>DBC Signal</source>
         <translation>DBC 信号</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="329"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="330"/>
         <source>Expression</source>
         <translation>表达式</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="331"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="332"/>
         <source>Unknown</source>
         <translation>未知</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="338"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="339"/>
         <source>Any CAN/FD error frame</source>
         <translation>任意 CAN/FD 错误帧</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="338"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="339"/>
         <source>Error mask 0x%1</source>
         <translation>错误掩码 0x%1</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="351"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="352"/>
         <source>ID 0x%1..0x%2 silent &gt; %3 ms</source>
         <translation>ID 0x%1..0x%2 静默超过 %3 ms</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="375"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="376"/>
         <source>Edit Trigger Rule</source>
         <translation>编辑触发规则</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="381"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="382"/>
         <source>Expression Threshold</source>
         <translation>表达式阈值</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="382"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="383"/>
         <source>Frame / Byte Mask Match</source>
         <translation>帧 / 字节掩码匹配</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="384"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="385"/>
         <source>HW Bus Error Frame</source>
         <translation>硬件总线错误帧</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="497"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="498"/>
         <source>Invalid hex CAN ID (e.g. 0x201)</source>
         <translation>无效的十六进制 CAN ID（例如 0x201）</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="502"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="503"/>
         <source>Extended CAN ID must be &lt;= 0x1FFFFFFF</source>
         <translation>扩展帧 CAN ID 不能超过 0x1FFFFFFF</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="503"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="504"/>
         <source>Standard CAN ID must be &lt;= 0x7FF (enable EFF for 29-bit)</source>
         <translation>标准帧 CAN ID 不能超过 0x7FF（29 位 ID 请勾选扩展帧）</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="541"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="542"/>
         <source>DBC signal name is required</source>
         <translation>请输入 DBC 信号名</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="383"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="384"/>
         <source>Watchdog Frame-Loss Timeout</source>
         <translation>看门狗丢帧超时</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="431"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="432"/>
         <source>Disabled</source>
         <translation>已禁用</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="455"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="456"/>
         <source>Optional DBC message name</source>
         <translation>可选的 DBC 报文名称</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="457"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="458"/>
         <source>DBC signal name (required)</source>
         <translation>DBC 信号名称（必填）</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="469"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="470"/>
         <source>Rule Name:</source>
         <translation>规则名称：</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="470"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="471"/>
         <source>Trigger Kind:</source>
         <translation>触发类型：</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="471"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="472"/>
         <source>CAN ID (hex):</source>
         <translation>CAN ID（十六进制）：</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="472"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="473"/>
         <source>Expression:</source>
         <translation>表达式：</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="473"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="474"/>
         <source>ID Min (hex):</source>
         <translation>最小 ID (Hex):</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="474"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="475"/>
         <source>ID Max (hex):</source>
         <translation>最大 ID (Hex):</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="475"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="476"/>
         <source>Byte Index (-1 off):</source>
-        <translation>字节索引（-1 为关闭）：</translation>
+        <translation>字节位置（0 起，-1 不限）：</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="476"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="477"/>
         <source>Byte Mask (hex):</source>
         <translation>字节掩码 (Hex):</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="477"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="478"/>
         <source>Byte Value (hex):</source>
         <translation>字节值 (Hex):</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="480"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="481"/>
         <source>Compare Op:</source>
         <translation>比较运算：</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="481"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="482"/>
         <source>Threshold:</source>
         <translation>阈值：</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="482"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="483"/>
         <source>Watchdog Timeout:</source>
         <translation>看门狗超时：</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="478"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="479"/>
         <source>DBC Message:</source>
         <translation>DBC 报文：</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="385"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="386"/>
         <source>DBC Signal Threshold (optional)</source>
         <translation>DBC 信号阈值（可选）</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="398"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="399"/>
         <source>EFF</source>
         <translation>扩展帧</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="399"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="400"/>
         <source>Extended 29-bit CAN ID</source>
         <translation>29 位扩展 CAN ID</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="415"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="416"/>
         <source>e.g. f32(0) or i16be(2) * 0.1</source>
         <translation>例如 f32(0) 或 i16be(2) * 0.1</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="416"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="417"/>
         <source>Supported: u8/i8/u16/i16/u32/i32/f32/f64 (le/be, bare defaults to le),
 b[i], bit(byte,bit), bits(start,len), sbits(start,len), dlc,
 + - * / % &amp; | ^ &lt;&lt; &gt;&gt;, abs/min/max/clamp/rad2deg/deg2rad</source>
@@ -4584,7 +4589,7 @@ b[i]、bit(字节,位)、bits(起始位,长度)、sbits(起始位,长度)、dlc�
 + - * / % &amp; | ^ &lt;&lt; &gt;&gt;，abs/min/max/clamp/rad2deg/deg2rad</translation>
     </message>
     <message>
-        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="479"/>
+        <location filename="../window/TriggerCaptureDialog/TriggerCaptureDialog.cpp" line="480"/>
         <source>DBC Signal:</source>
         <translation>DBC 信号：</translation>
     </message>
@@ -4748,7 +4753,7 @@ b[i]、bit(字节,位)、bits(起始位,长度)、sbits(起始位,长度)、dlc�
     <message>
         <location filename="../window/TxGeneratorWindow/TxGeneratorWindow.ui" line="302"/>
         <source>Active Cyclic Transmissions</source>
-        <translation>活动的周期发送</translation>
+        <translation>周期发送任务</translation>
     </message>
     <message>
         <location filename="../window/TxGeneratorWindow/TxGeneratorWindow.ui" line="318"/>
@@ -4822,7 +4827,12 @@ b[i]、bit(字节,位)、bits(起始位,长度)、sbits(起始位,长度)、dlc�
         <location filename="../window/TxGeneratorWindow/TxGeneratorWindow.cpp" line="162"/>
         <location filename="../window/TxGeneratorWindow/TxGeneratorWindow.cpp" line="214"/>
         <source> ms</source>
-        <translation> 毫秒</translation>
+        <translation> ms</translation>
+    </message>
+    <message>
+        <location filename="../window/TxGeneratorWindow/TxGeneratorWindow.cpp" line="683"/>
+        <source>Nothing was sent: interface is not open. Start measurement (F5) first.</source>
+        <translation>未发送：所选接口未打开，请先按 F5 启动测量。</translation>
     </message>
     <message>
         <location filename="../window/TxGeneratorWindow/TxGeneratorWindow.cpp" line="819"/>
@@ -4942,11 +4952,6 @@ b[i]、bit(字节,位)、bits(起始位,长度)、sbits(起始位,长度)、dlc�
         <translation>Generator View：接口 %1 未打开。</translation>
     </message>
     <message>
-        <location filename="../window/TxGeneratorWindow/TxGeneratorWindow.cpp" line="683"/>
-        <source>Nothing was sent: the selected interface is not open.</source>
-        <translation>未发送任何帧：所选接口未打开。</translation>
-    </message>
-    <message>
         <location filename="../window/TxGeneratorWindow/TxGeneratorWindow.cpp" line="685"/>
         <source>Sent %1 frame(s).</source>
         <translation>已发送 %1 帧。</translation>
@@ -5038,12 +5043,12 @@ b[i]、bit(字节,位)、bits(起始位,长度)、sbits(起始位,长度)、dlc�
     <message>
         <location filename="../core/UpdateChecker.cpp" line="435"/>
         <source>Invalid release metadata received from GitHub (%1).</source>
-        <translation>从 GitHub 收到的发行版元数据无效 (%1)。</translation>
+        <translation>从 GitHub 获取版本信息失败（%1）。</translation>
     </message>
     <message>
         <location filename="../core/UpdateChecker.cpp" line="444"/>
         <source>Latest release entry in %1 is still marked as draft.</source>
-        <translation>%1 中的最新发布记录仍处于草稿状态。</translation>
+        <translation>%1 中的最新版本尚未正式发布（仍为草稿）。</translation>
     </message>
     <message>
         <location filename="../core/UpdateChecker.cpp" line="458"/>
@@ -5054,7 +5059,7 @@ b[i]、bit(字节,位)、bits(起始位,长度)、sbits(起始位,长度)、dlc�
     <message>
         <location filename="../core/UpdateChecker.cpp" line="500"/>
         <source>Invalid tag metadata received from GitHub (%1).</source>
-        <translation>从 GitHub 收到的标签元数据无效 (%1)。</translation>
+        <translation>从 GitHub 获取标签信息失败（%1）。</translation>
     </message>
     <message>
         <location filename="../core/UpdateChecker.cpp" line="528"/>

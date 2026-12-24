@@ -509,7 +509,7 @@ void MainWindow::initRecording()
     _actionRecord->setCheckable(true);
     _actionRecord->setShortcut(QKeySequence(QStringLiteral("Ctrl+R")));
     _actionRecord->setIconText(tr("Record"));
-    _actionRecord->setToolTip(tr("Stream all traffic directly to disk without the in-memory limit (Ctrl+R)"));
+    _actionRecord->setToolTip(tr("Write incoming frames directly to file without the in-memory limit (Ctrl+R)"));
     _actionRecord->setIcon(QIcon::fromTheme(QStringLiteral("media-record")));
 
     auto *actionRecordOptions = new QAction(tr("Recording &Settings..."), this);
@@ -645,13 +645,13 @@ void MainWindow::initTriggerCapture()
     }
 
     _actionTriggerCapture = new QAction(tr("&Trigger Capture..."), this);
-    _actionTriggerCapture->setToolTip(tr("Configure pre/post-trigger slice capture"));
+    _actionTriggerCapture->setToolTip(tr("Save frames before and after a trigger condition fires"));
     ui->menu_Trace->addSeparator();
     ui->menu_Trace->addAction(_actionTriggerCapture);
 
     _btnTriggerCapture = new QToolButton(this);
     _btnTriggerCapture->setText(tr("Trigger"));
-    _btnTriggerCapture->setToolTip(tr("Configure pre/post-trigger capture"));
+    _btnTriggerCapture->setToolTip(tr("Save frames before and after a trigger condition fires"));
     _btnTriggerCapture->setCursor(Qt::PointingHandCursor);
     _btnTriggerCapture->setCheckable(true);
     connect(_btnTriggerCapture, &QToolButton::clicked, this, &MainWindow::showTriggerCaptureDialog);
@@ -1468,13 +1468,15 @@ void MainWindow::showUserGuide()
 void MainWindow::showAboutDialog()
 {
     const QString aboutText =
-        tr("CANgaroo\n"
-           "Open Source CAN bus analyzer\n"
+        tr("CANgaroo-jl\n"
+           "Open Source CAN / CAN-FD bus analyzer\n"
+           "Maintained by SJTU RoboMaster Team\n"
            "https://github.com/SJTU-RoboMaster-Team/CANgaroo-jl\n"
            "(Upstream: https://github.com/Schildkroet/CANgaroo)\n"
            "\n"
            "Version %1\n"
            "\n"
+           "(c)2026 SJTU-RoboMaster-Team\n"
            "(c)2024-2026 Schildkroet\n"
            "(c)2015-2017 Hubert Denkmair\n"
            "(c)2018-2022 Ethan Zonca\n"
@@ -1857,7 +1859,7 @@ void MainWindow::retranslateCustomUi()
     {
         _actionRecord->setText(tr("&Record Live to File"));
         _actionRecord->setIconText(tr("Record"));
-        _actionRecord->setToolTip(tr("Stream all traffic directly to disk without the in-memory limit (Ctrl+R)"));
+        _actionRecord->setToolTip(tr("Write incoming frames directly to file without the in-memory limit (Ctrl+R)"));
     }
     if (_actionRecordOptions)
         _actionRecordOptions->setText(tr("Recording &Settings..."));
@@ -1867,12 +1869,12 @@ void MainWindow::retranslateCustomUi()
     if (_actionTriggerCapture)
     {
         _actionTriggerCapture->setText(tr("&Trigger Capture..."));
-        _actionTriggerCapture->setToolTip(tr("Configure pre/post-trigger slice capture"));
+        _actionTriggerCapture->setToolTip(tr("Save frames before and after a trigger condition fires"));
     }
     if (_btnTriggerCapture)
     {
         _btnTriggerCapture->setText(tr("Trigger"));
-        _btnTriggerCapture->setToolTip(tr("Configure pre/post-trigger capture"));
+        _btnTriggerCapture->setToolTip(tr("Save frames before and after a trigger condition fires"));
     }
 
     if (_btnBannerRebind)

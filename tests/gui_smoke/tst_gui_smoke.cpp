@@ -17,17 +17,25 @@
   along with cangaroo.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include <QAction>
 #include <QApplication>
+#include <QCheckBox>
+#include <QComboBox>
 #include <QDockWidget>
 #include <QFile>
+#include <QGroupBox>
+#include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QPushButton>
 #include <QSettings>
+#include <QSpinBox>
 #include <QSplitter>
 #include <QStyleFactory>
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTextBrowser>
 #include <QToolButton>
 #include <QTreeView>
 
@@ -43,7 +51,11 @@
 #include "window/GraphWindow/GraphWindow.h"
 #include "window/GraphWindow/TimeSeriesVisualization.h"
 #include "window/HelpDialog/HelpDialog.h"
+#include "window/MotorView/MotorConfigDialog.h"
+#include "window/RecordingDialog/RecordingDialog.h"
 #include "window/TraceWindow/TraceWindow.h"
+#include "window/TriggerCaptureDialog/TriggerCaptureDialog.h"
+#include "window/TxGeneratorWindow/TxGeneratorWindow.h"
 
 namespace {
 
@@ -308,6 +320,170 @@ private slots:
 
         trace->setMaxSize(origMax);
         trace->clear();
+    }
+
+    void motorConfigDialogHintsMatchProtocol()
+    {
+        for (const QString &locale : {QStringLiteral("en_US"), QStringLiteral("zh_cn")}) {
+            QVERIFY(Translation::apply(locale));
+            QCoreApplication::processEvents();
+
+            MotorConfigDialog dlg(MotorConfig{});
+            auto *modelCombo = dlg.findChild<QComboBox *>();
+            QVERIFY(modelCombo != nullptr);
+
+            auto collectHints = [&dlg]() {
+                QStringList parts;
+                for (QLabel *lbl : dlg.findChildren<QLabel *>()) {
+                    parts.append(lbl->text());
+                }
+                return parts.join(QLatin1Char('\n'));
+            };
+
+            const int gm6020Idx = modelCombo->findData(static_cast<int>(MotorModel::DjiGM6020));
+            QVERIFY(gm6020Idx >= 0);
+            modelCombo->setCurrentIndex(gm6020Idx);
+            const QString gmHint = collectHints();
+            QVERIFY2(gmHint.contains(QLatin1String("0x205")) && gmHint.contains(QLatin1String("0x20B")),
+                     qPrintable(locale + QStringLiteral(" GM6020 hint: ") + gmHint));
+            QVERIFY2(gmHint.contains(QLatin1String("0x204")),
+                     qPrintable(locale + QStringLiteral(" GM6020 hint missing 0x204: ") + gmHint));
+            QVERIFY2(!gmHint.contains(QLatin1String("0x200")),
+                     qPrintable(locale + QStringLiteral(" GM6020 hint wrongly mentions 0x200: ") + gmHint));
+
+            const int m3508Idx = modelCombo->findData(static_cast<int>(MotorModel::DjiM3508));
+            QVERIFY(m3508Idx >= 0);
+            modelCombo->setCurrentIndex(m3508Idx);
+            const QString m3508Hint = collectHints();
+            QVERIFY2(m3508Hint.contains(QLatin1String("0x201")) && m3508Hint.contains(QLatin1String("0x208"))
+                         && m3508Hint.contains(QLatin1String("0x200")),
+                     qPrintable(locale + QStringLiteral(" M3508 hint: ") + m3508Hint));
+        }
+
+        QVERIFY(Translation::apply(QStringLiteral("en_US")));
+        QCoreApplication::processEvents();
+    }
+
+    void helpDialogBilingualParityAndTerminology()
+    {
+        auto readTopics = [](const QString &locale) -> QStringList {
+            QStringList texts;
+            if (!Translation::apply(locale))
+                return texts;
+            QCoreApplication::processEvents();
+
+            HelpDialog dlg;
+            auto *list = dlg.findChild<QListWidget *>();
+            auto *browser = dlg.findChild<QTextBrowser *>();
+            if (!list || !browser)
+                return texts;
+
+            for (int i = 0; i < list->count(); ++i) {
+                dlg.selectTopic(i);
+                texts.append(browser->toPlainText());
+            }
+            return texts;
+        };
+
+        const QStringList enTopics = readTopics(QStringLiteral("en_US"));
+        const QStringList zhTopics = readTopics(QStringLiteral("zh_cn"));
+        QCOMPARE(enTopics.size(), 8);
+        QCOMPARE(zhTopics.size(), enTopics.size());
+        for (int i = 0; i < enTopics.size(); ++i) {
+            QVERIFY(!enTopics[i].trimmed().isEmpty());
+            QVERIFY(!zhTopics[i].trimmed().isEmpty());
+        }
+
+        const QString enAll = enTopics.join(QLatin1Char('\n'));
+        const QString zhAll = zhTopics.join(QLatin1Char('\n'));
+
+        QVERIFY2(enAll.contains(QLatin1String("Settings")) && enAll.contains(QLatin1String("Language")),
+                 "English guide should explain how to switch language");
+        QVERIFY2(enAll.contains(QLatin1String("without a .dbc")),
+                 "English guide should mention plotting/triggers work without a .dbc");
+        QVERIFY2(enAll.contains(QLatin1String("One-shot")) && enAll.contains(QLatin1String("Cooldown")),
+                 "English guide should document Trigger Capture one-shot and cooldown");
+        QVERIFY2(enAll.contains(QLatin1String("Pmax")) && enAll.contains(QLatin1String("Vmax"))
+                     && enAll.contains(QLatin1String("Tmax")),
+                 "English guide should document Damiao MIT limits");
+        QVERIFY2(enTopics[4].contains(QLatin1String("Message View"))
+                     && enTopics[4].contains(QLatin1String("Generator View")),
+                 "English TX guide should document Generator-to-Message View sync");
+
+        QVERIFY2(zhAll.contains(QLatin1String("Settings")) && zhAll.contains(QLatin1String("Language")),
+                 "Chinese guide should include English menu path for switching language");
+        QVERIFY2(zhAll.contains(QStringLiteral("工作区")) && zhAll.contains(QStringLiteral("冷却时间")),
+                 "Chinese guide should use updated terms 工作区 and 冷却时间");
+        QVERIFY2(!zhAll.contains(QStringLiteral("保持时间")),
+                 "Chinese guide still contains old term 保持时间");
+        QVERIFY2(!zhAll.contains(QStringLiteral("工作空间")),
+                 "Chinese guide still contains old term 工作空间");
+        QVERIFY2(!zhAll.contains(QStringLiteral("流式落盘")),
+                 "Chinese guide still contains jargon 流式落盘");
+
+        QVERIFY(Translation::apply(QStringLiteral("en_US")));
+        QCoreApplication::processEvents();
+    }
+
+    void chineseTranslationKeyClarity()
+    {
+        QVERIFY(Translation::apply(QStringLiteral("zh_cn")));
+        QCoreApplication::processEvents();
+
+        // HardwareDialog capability names must not mislead users.
+        const QString autoRestart = QCoreApplication::translate("HardwareDialog", "Auto restart");
+        QVERIFY2(autoRestart.contains(QLatin1String("Bus-Off")) && !autoRestart.contains(QStringLiteral("自动重连")),
+                 qPrintable(QStringLiteral("Unexpected Auto restart translation: ") + autoRestart));
+        QCOMPARE(QCoreApplication::translate("HardwareDialog", "Triple sampling"),
+                 QStringLiteral("三重采样"));
+
+        // TriggerCaptureDialog must use 冷却时间 (not 保持时间) and provide a tooltip on the cooldown spinbox.
+        TriggerCaptureDialog trigDlg(TriggerCaptureConfig{}, false);
+        QStringList trigLabels;
+        for (QLabel *lbl : trigDlg.findChildren<QLabel *>()) {
+            trigLabels.append(lbl->text());
+        }
+        const QString trigText = trigLabels.join(QLatin1Char('\n'));
+        QVERIFY2(trigText.contains(QStringLiteral("冷却时间")),
+                 qPrintable(QStringLiteral("Missing 冷却时间 in TriggerCaptureDialog: ") + trigText));
+        QVERIFY2(!trigText.contains(QStringLiteral("保持时间")),
+                 qPrintable(QStringLiteral("Old 保持时间 still in TriggerCaptureDialog: ") + trigText));
+        bool hasCooldownTip = false;
+        for (QSpinBox *sb : trigDlg.findChildren<QSpinBox *>()) {
+            if (sb->suffix().contains(QLatin1String("ms")) && !sb->toolTip().trimmed().isEmpty()) {
+                hasCooldownTip = true;
+            }
+        }
+        QVERIFY2(hasCooldownTip, "Cooldown spinbox in TriggerCaptureDialog should have a tooltip");
+
+        // RecordingDialog split label should be natural Chinese.
+        RecordingDialog recDlg(RecordingConfig{});
+        for (QCheckBox *cb : recDlg.findChildren<QCheckBox *>()) {
+            QVERIFY2(!cb->text().contains(QStringLiteral("每隔以下大小开始新文件")),
+                     qPrintable(QStringLiteral("Awkward RecordingDialog checkbox: ") + cb->text()));
+        }
+
+        // TxGeneratorWindow should not use machine-translated "活动的周期发送".
+        TxGeneratorWindow genWin(nullptr, Backend::instance());
+        for (QGroupBox *gb : genWin.findChildren<QGroupBox *>()) {
+            QVERIFY2(!gb->title().contains(QStringLiteral("活动的周期发送")),
+                     qPrintable(QStringLiteral("Awkward TxGeneratorWindow group title: ") + gb->title()));
+        }
+
+        // MainWindow menu actions should consistently use 工作区 (not 工作空间).
+        bool foundWorkspaceAction = false;
+        for (QAction *act : _window->findChildren<QAction *>()) {
+            const QString text = act->text();
+            if (text.contains(QStringLiteral("工作区"))) {
+                foundWorkspaceAction = true;
+            }
+            QVERIFY2(!text.contains(QStringLiteral("工作空间")),
+                     qPrintable(QStringLiteral("Found ununified term 工作空间 in MainWindow action: ") + text));
+        }
+        QVERIFY(foundWorkspaceAction);
+
+        QVERIFY(Translation::apply(QStringLiteral("en_US")));
+        QCoreApplication::processEvents();
     }
 };
 

@@ -276,7 +276,7 @@ void SetupDialog::addInterface(const QModelIndex &parent)
 {
     if (!_currentNetwork) {
         QMessageBox::warning(this, tr("No Network"),
-                             tr("You must Add a Network First!"));
+                             tr("Please add a network first."));
         return;
     }
 

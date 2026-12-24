@@ -131,6 +131,7 @@ TriggerCaptureDialog::TriggerCaptureDialog(const TriggerCaptureConfig &config,
     _holdoffSpin->setSingleStep(500);
     _holdoffSpin->setSuffix(QStringLiteral(" ms"));
     _holdoffSpin->setValue(config.holdoffMs);
+    _holdoffSpin->setToolTip(tr("Minimum cooldown between two captures to avoid repeated exports"));
 
     _oneShotCheck = new QCheckBox(tr("One-shot (disarm after first capture)"), this);
     _oneShotCheck->setChecked(config.oneShot);
@@ -138,7 +139,7 @@ TriggerCaptureDialog::TriggerCaptureDialog(const TriggerCaptureConfig &config,
     _armCheck = new QCheckBox(tr("Arm trigger capture on OK"), this);
     _armCheck->setChecked(currentlyArmed || !_rules.isEmpty());
 
-    optRow->addWidget(new QLabel(tr("Holdoff:"), this));
+    optRow->addWidget(new QLabel(tr("Cooldown:"), this));
     optRow->addWidget(_holdoffSpin);
     optRow->addWidget(_oneShotCheck);
     optRow->addStretch();

@@ -108,10 +108,10 @@ HardwareDialog::HardwareDialog(Backend &backend, QWidget *parent)
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
     _btnRescan->setIcon(QIcon::fromTheme(QStringLiteral("view-refresh")));
-    _btnRescan->setToolTip(tr("Ask every driver to look for new or removed devices"));
+    _btnRescan->setToolTip(tr("Rescan for connected or removed CAN devices"));
     buttons->addButton(_btnRescan, QDialogButtonBox::ActionRole);
     _btnRebind = buttons->addButton(tr("Rebind && &Resume"), QDialogButtonBox::ActionRole);
-    _btnRebind->setToolTip(tr("Rescan USB/CAN hardware, rebind configured interfaces by Hardware Key, and resume measurement"));
+    _btnRebind->setToolTip(tr("Rescan USB/CAN devices, rebind configured channels by Hardware Key, and resume measurement"));
     auto *btnCopy = buttons->addButton(tr("&Copy Report"), QDialogButtonBox::ActionRole);
     btnCopy->setToolTip(tr("Copy the device list as plain text, e.g. for a bug report"));
 
@@ -377,7 +377,7 @@ void HardwareDialog::updateRescanEnabled()
     const bool running = _backend.isMeasurementRunning();
     _btnRescan->setEnabled(!running);
     _btnRescan->setToolTip(running ? tr("Stop the measurement to rescan")
-                                   : tr("Ask every driver to look for new or removed devices"));
+                                   : tr("Rescan for connected or removed CAN devices"));
 }
 
 BusInterface *HardwareDialog::selectedInterface() const

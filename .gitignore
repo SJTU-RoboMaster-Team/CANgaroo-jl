@@ -55,6 +55,7 @@ tests/*/target_wrapper.bat
 
 # qmake-generated Windows resource script (contains local absolute paths)
 src/cangaroo_resource.rc
+tests/*/*_resource.rc
 
 *.cangaroo
 *.asc

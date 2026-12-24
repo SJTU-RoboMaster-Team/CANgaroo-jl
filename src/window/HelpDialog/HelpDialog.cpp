@@ -165,20 +165,22 @@ QVector<QPair<QString, QString>> buildChineseTopics()
     t.append({QStringLiteral("1. 连接硬件与抓包"), QStringLiteral(R"MD(
 # 1. 插上硬件开始抓包
 
+> **上手提示**：软件默认英文，可在 **File → Settings... → Language** 切到简体中文（无需重启）。没有 `.dbc` 文件也能直接用 **Graph 表达式**画曲线、用 **触发捕获**抓故障。
+
 ### 1.1 连接 candleLight 适配器（WinUSB 驱动）
 1. 插上刷好 candleLight / `gs_usb` 固件的 USB-CAN 适配器（CANable、MKS CANable、CANnectivity 等）。
-2. 点击菜单 **测量 → 硬件设备...** 检查设备是否已识别。
-3. 若列表中为空，打开 [Zadig](https://zadig.akeo.ie/)，勾选 `Options → List All Devices`，选中对应设备（常见 VID/PID 为 `1d50:606f`），将驱动替换为 **WinUSB** 后重新拔插，再点 **测量 → 重新加载接口**。
+2. 打开 **测量 → 硬件设备...**，确认设备已出现在列表中。
+3. 若列表为空，打开 [Zadig](https://zadig.akeo.ie/)，勾选 `Options → List All Devices`，选中设备（常见 VID/PID 为 `1d50:606f`），将驱动替换为 **WinUSB** 后重新拔插，再点 **测量 → 重新加载接口**。
 
 ### 1.2 配置波特率并启动测量
-1. 点击 **测量 → 启动测量**（`F5`）或工具栏 **启动** 按钮；首次会自动弹出配置窗口（平时可点 **测量 → 配置...** / `Ctrl+Alt+S` 打开）。
-2. 勾选要使用的 CAN 通道并设置波特率（RoboMaster 常用 **1000000 bit/s**；使用 CAN-FD 时开启 FD 并设数据波特率）。
-   - 只想静默旁听、不发 ACK 时，勾选 **总线监听模式 (仅接收)**。
-   - 若团队已有 `.dbc` 文件，也可在此处为对应网络添加，信号会自动出现在 Trace 与 Graph 的信号列表中。
-3. 点击 **确定** 开始抓包；按 `Shift+F5` 或点 **停止** 结束测量。
+1. 点 **测量 → 启动测量**（`F5`）或工具栏 **启动** 按钮；首次会自动弹出配置窗口（平时可点 **测量 → 配置...** / `Ctrl+Alt+S` 打开）。
+2. 勾选要用的 CAN 通道并设置波特率（RoboMaster 常用 **1000000 bit/s**；CAN-FD 需开启 FD 并设置数据波特率）。
+   - 只旁听不发 ACK 时，勾选 **总线监听模式 (仅接收)**。
+   - 有 `.dbc` 文件时可在此处添加，对应信号会自动出现在 Trace 和 Graph 的信号列表中。
+3. 点 **确定** 开始抓包；按 `Shift+F5` 或点 **停止** 结束测量。
 
 ### 1.3 USB 意外掉线恢复
-测量中若 USB 线松动，主窗口顶部会出现断开提示条。插稳设备后点击 **重新绑定并恢复**（也可在 **测量 → 硬件设备...** 中操作），已有 Trace 记录与 Graph 波形均会保留并继续采集。
+测量中若 USB 线松动，主窗口顶部会出现断开提示条。插稳后点 **重新绑定并恢复**（也可在 **测量 → 硬件设备...** 中操作），已有 Trace 记录与 Graph 波形都会保留并继续采集。
 )MD")});
 
     t.append({QStringLiteral("2. 看包与过滤"), QStringLiteral(R"MD(
@@ -200,7 +202,7 @@ Trace 视图顶部可在两种模式间切换：
     t.append({QStringLiteral("3. 实时数值与画波形"), QStringLiteral(R"MD(
 # 3. 实时数值与画波形（Graph 视图）
 
-打开 **窗口 → 新建 → Graph 视图**（`Ctrl+Shift+G`）或 **窗口 → 独立 Graph 窗口**（`Ctrl+Shift+B`）。右侧默认停在 **表达式** 页，填好 CAN ID 和取值公式回车就能看实时数值、画波形；已添加的表达式会随 `.cangaroo` 工作空间保存。
+打开 **窗口 → 新建 → Graph 视图**（`Ctrl+Shift+G`）或 **窗口 → 独立 Graph 窗口**（`Ctrl+Shift+B`）。右侧默认停在 **表达式** 页，填好 CAN ID 和取值公式回车就能看实时数值、画波形；已添加的表达式会随 `.cangaroo` 工作区保存。
 
 ### 3.1 表达式语法速查
 > **下标规则**：括号里填**起始字节位置（从 `0` 开始数）**，多字节类型自动往后顺延（例如 `u16(0)` 读 `data[0..1]`，`i16be(2)` 读 `data[2..3]`，`f32(4)` 读 `data[4..7]`）。字节不相邻时用 `b[]` 拼接（如 `(b[0] << 8) | b[3]`）。
@@ -240,7 +242,7 @@ Trace 视图顶部可在两种模式间切换：
 
 ### 4.2 行为选项
 - **单次触发（首次捕获后自动停止）**：抓到一次故障切片后自动停止，防止被后续报错刷屏。
-- **保持时间**：连续两次触发之间的最小冷却间隔（ms）。
+- **冷却时间**：连续两次触发之间的最短间隔（ms），避免短时间内重复导出。
 )MD")});
 
     t.append({QStringLiteral("5. 发包与周期任务"), QStringLiteral(R"MD(
@@ -270,7 +272,7 @@ Trace 视图顶部可在两种模式间切换：
     t.append({QStringLiteral("7. 录制与离线回放"), QStringLiteral(R"MD(
 # 7. 长日志录制与离线回放
 
-- **实时录制到文件（连续分卷）**：通过 **Trace → 实时录制设置...**（或工具栏 **录制** 下拉菜单）配好路径、格式（CSV / Vector ASC / Linux `candump`）和单卷大小后，按 `Ctrl+R` 或点 **Trace → 实时录制到文件** 开始无上限流式录制。
+- **实时录制到文件（连续分卷）**：通过 **Trace → 实时录制设置...**（或工具栏 **录制** 下拉菜单）配好路径、格式（CSV / Vector ASC / Linux `candump`）和单卷大小后，按 `Ctrl+R` 或点 **Trace → 实时录制到文件** 开始持续写入文件，不受内存帧数上限限制。
 - **导出当前缓冲（一次性快照）**：通过 **Trace → 导出当前缓冲...** 导出当前内存缓冲中的报文。
 - **离线回放（回放视图）**：通过 **窗口 → 新建 → 回放视图** 导入 CSV / ASC / candump 后：
   - 支持播放 / 暂停 / 停止 / 单步 / 拖动进度条 / 倍速播放 / 方向过滤；
@@ -279,11 +281,11 @@ Trace 视图顶部可在两种模式间切换：
 )MD")});
 
     t.append({QStringLiteral("8. 快捷键与常见排查"), QStringLiteral(R"MD(
-# 8. 工作空间、快捷键与常见报错排查
+# 8. 工作区、快捷键与常见报错排查
 
-### 8.1 工作空间与界面设置
-- **保存工作空间（`.cangaroo`）**：**文件 → 保存工作空间**（`Ctrl+S`）会保存所有窗口布局、多标签页、接口配置和 Graph 表达式，下次打开直接恢复。
-- **语言与主题**：点击 **文件 → 设置...** 切换中/英文界面与「浅色 / 深色 / 跟随系统」主题，也可调整 Trace 缓冲上限。
+### 8.1 工作区与界面设置
+- **保存工作区（`.cangaroo`）**：**文件 → 保存工作区**（`Ctrl+S`）会保存所有窗口布局、多标签页、接口配置和 Graph 表达式，下次打开直接恢复。
+- **语言与主题**：点 **文件 → 设置...** 切换中/英文界面与「浅色 / 深色 / 跟随系统」主题，也可调整 **Trace 缓冲上限**。
 
 ### 8.2 常用快捷键
 
@@ -317,6 +319,8 @@ QVector<QPair<QString, QString>> buildEnglishTopics()
 
     t.append({QStringLiteral("1. Connect & Capture"), QStringLiteral(R"MD(
 # 1. Connect Hardware & Start Capturing
+
+> **Quick tip**: Switch UI language anytime in **File → Settings... → Language** (no restart required). You can plot live curves in **Graph → Expressions** and set **Trigger Capture** rules directly without a `.dbc` file.
 
 ### 1.1 Connect a candleLight Adapter (WinUSB)
 1. Plug in your candleLight / `gs_usb` USB-CAN adapter (CANable, MKS CANable, CANnectivity, etc.).
@@ -377,26 +381,31 @@ Open **Window → New → Graph View** (`Ctrl+Shift+G`) or **Window → Standalo
     t.append({QStringLiteral("4. Trigger Capture"), QStringLiteral(R"MD(
 # 4. Trigger Capture
 
-Open **Trace → Trigger Capture...** (or toolbar **Trigger**) to buffer the last N seconds in RAM and automatically save a pre+post-trigger slice whenever a rule fires (also marked on Graph View).
+Open **Trace → Trigger Capture...** (or toolbar **Trigger**) to keep the last N seconds in a RAM ring buffer and automatically save a pre+post-trigger slice when a rule fires (also marked on Graph View).
 
+### 4.1 Rule Types
 - **Expression Threshold (default)**: Uses the same formula syntax as Graph View (e.g. `0x201: abs(i16be(2)) > 6000`).
 - **Frame / Byte Mask Match**: Matches ID range and optional `(B[i] & mask) op value`.
 - **Watchdog Frame-Loss Timeout**: Fires when target IDs stay silent longer than the timeout.
 - **HW Bus Error Frame**: Fires on controller error frames (Bus-Off, Ack, Overrun).
 - **DBC Signal Threshold (optional)**: Available when a `.dbc` file is loaded.
+
+### 4.2 Behavior Options
+- **One-shot (disarm after first capture)**: Stops automatically after the first capture so repeated faults do not flood the folder.
+- **Cooldown**: Minimum interval (ms) between consecutive captures.
 )MD")});
 
     t.append({QStringLiteral("5. Transmit & Generator"), QStringLiteral(R"MD(
 # 5. Message View & Generator View
 
-- **Message View** (**Window → New → Message View**): Select interface, enter hex ID, DLC, and space-separated data bytes (`00 11 22 33`). Click **Send** or enable **Send Repeat** with an interval (1–100000 ms).
-- **Generator View** (**Window → New → Generator View**): Create multiple periodic TX tasks directly from raw hex bytes. Double-click to edit; right-click to send once, start/stop, duplicate, or delete.
+- **Message View** (**Window → New → Message View**): Docked at the bottom-right of the Trace tab by default. Select interface, enter hex ID, DLC, and space-separated data bytes (`00 11 22 33`). Click **Send** or enable **Repeat** with an interval (1–100000 ms). Edits take effect immediately; sending stops automatically when measurement ends or the USB cable disconnects.
+- **Generator View** (**Window → New → Generator View**): Create multiple periodic TX tasks directly from raw hex bytes without a `.dbc`. Double-click to edit; right-click to send once, start/stop, duplicate, rename, or delete. Selecting a row loads it into the **Message View** on the same tab.
 )MD")});
 
     t.append({QStringLiteral("6. Motor View"), QStringLiteral(R"MD(
 # 6. Motor View
 
-Open **Window → New → Motor View** (`Ctrl+Shift+M`) to monitor **DJI M3508 / M2006 / GM6020** and **DAMIAO DM (MIT)** motors directly. Enabled motors automatically expose signals in Trace sub-rows and Graph **Signals → Motor (built-in)**, and can be saved via **Export DBC...**.
+Open **Window → New → Motor View** (`Ctrl+Shift+M`) to monitor **DJI M3508 / M2006 / GM6020** and **DAMIAO DM (MIT)** feedback frames directly (configure Damiao `Pmax` / `Vmax` / `Tmax` per motor model). Enabled motors automatically expose signals in Trace sub-rows and Graph **Signals → Motor (built-in)**, and can be saved via **Export DBC...**.
 )MD")});
 
     t.append({QStringLiteral("7. Recording & Replay"), QStringLiteral(R"MD(

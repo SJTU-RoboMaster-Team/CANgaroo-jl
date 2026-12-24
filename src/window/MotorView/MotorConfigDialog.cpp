@@ -229,7 +229,7 @@ void MotorConfigDialog::updateModelHint()
     if (damiao) {
         hint = tr("Enter the motor CAN ID (Master ID / feedback frame ID), 0x000-0x7FF.");
     } else if (model == MotorModel::DjiGM6020) {
-        hint = tr("DJI feedback frame ID, usually 0x205-0x20B (0x200 + ESC ID).");
+        hint = tr("DJI feedback frame ID, usually 0x205-0x20B (0x204 + Driver ID).");
     } else {
         hint = tr("DJI feedback frame ID, usually 0x201-0x208 (0x200 + ESC ID).");
     }
