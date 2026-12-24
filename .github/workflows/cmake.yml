@@ -188,7 +188,7 @@ jobs:
           VERSION=$(grep '^VERSION' src/app_common.pri | sed 's/VERSION\s*=\s*//')
           TAG="${GITHUB_REF_NAME#[Vv]}"
           if [ "$TAG" != "$VERSION" ]; then
-            echo "::error::tag ${GITHUB_REF_NAME} does not match VERSION = ${VERSION} in src/src.pro"
+            echo "::error::tag ${GITHUB_REF_NAME} does not match VERSION = ${VERSION} in src/app_common.pri"
             exit 1
           fi
 

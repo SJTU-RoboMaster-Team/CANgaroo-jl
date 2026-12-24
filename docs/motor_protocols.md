@@ -4,7 +4,7 @@ CANgaroo-jl 内置了 RoboMaster 常用电机的**反馈帧解码**，在一屏�
 
 入口：**Window → New → Motor View**（快捷键 `Ctrl+Shift+M`）。配置随工作区保存在 `.cangaroo` 文件的 `<motorview>` 段中。
 
-> v1 只解码**电机 → 上位机的反馈帧**。控制帧（如 DJI 的 0x200/0x1FF/0x2FE 电流指令、达妙的 MIT 控制帧）不参与解码。
+> 当前版本只解码**电机 → 上位机的反馈帧**。控制帧（如 DJI 的 `0x200` / `0x1FF` / `0x2FE` 电流指令、达妙 MIT 控制帧）不参与解码。
 
 ## 支持的协议
 
@@ -23,12 +23,12 @@ CANgaroo-jl 内置了 RoboMaster 常用电机的**反馈帧解码**，在一屏�
 
 ## 内置 DBC 与 Graph/Trace 集成
 
-Motor View 里的配置除了驱动表格显示，还会**自动生成一份内置 DBC**（运行时内存数据库，不写入工作区文件，避免把临时路径写死）：
+Motor View 里的配置除了驱动表格显示，还会**自动生成一份内置 DBC**（仅保留在内存中，不往工作区文件写临时路径）：
 
 - **Trace**：已配置电机的反馈帧下会自动出现信号子行（`Angle`/`Speed`/`Current`/`Temperature` 等），
 - **Graph**：Signals 树里多出一棵 **Motor (built-in)**，可直接勾选信号画曲线（不受接口过滤限制，所有总线都收），
 - **触发捕获**：可按这些信号配置 DBC 信号阈值触发，
-- 配置变更（增删改电机）时会自动重建数据库，并通知 Trace/Graph 刷新；旧数据库会短暂保留，避免后台解码线程持有悬空指针。
+- 增删改电机配置后，Trace 和 Graph 中的内置信号会自动刷新。
 
 Motor View 工具条上的 **Export DBC...** 可以把同一份内容保存成真正的 `.dbc` 文件，方便用 cantools、CANdb++ 等工具检查，或作为后续手写 DBC 的起点。
 
