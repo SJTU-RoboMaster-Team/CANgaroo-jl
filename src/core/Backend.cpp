@@ -428,7 +428,7 @@ CanDriver *Backend::getDriverById(BusInterfaceId id)
     int driverIdx = (id >> 8) & 0xFF;
     if (driverIdx >= _drivers.size())
     {
-        log_critical(QString(tr("Unable to get driver for interface id: %1. This should never happen.")).arg(QString().number(id)));
+        log_critical(QString(tr("Unable to find driver for interface id: %1.")).arg(QString().number(id)));
         return nullptr;
     }
     return _drivers.value(driverIdx);

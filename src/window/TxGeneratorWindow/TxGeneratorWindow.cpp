@@ -680,7 +680,7 @@ void TxGeneratorWindow::sendOnceRows(const QList<int> &rows)
     _sentFrames += static_cast<quint64>(sent);
     updateRunStatus();
     if (sent == 0) {
-        setHint(tr("Nothing was sent: the selected interface is not open."));
+        setHint(tr("Nothing was sent: interface is not open. Start measurement (F5) first."));
     } else {
         setHint(tr("Sent %1 frame(s).").arg(sent));
     }
